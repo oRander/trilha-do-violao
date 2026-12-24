@@ -297,3 +297,4 @@ select { text-overflow: ellipsis; }
 /* campos com 16px no celular: sem isso o iPhone dá zoom ao tocar */
 @media (max-width: 860px) { input[type=text], input[type=number], input[type=search], select, textarea { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#notaAvulsos { margin: 0 0 12px; }

@@ -34,6 +34,25 @@ const hinos = HINARIO5.map(([t, numero, titulo, compassos, figura, min, max]) =>
   key: `${t}${numero}`, numero, titulo, compassos, figura, min, max, arquivo: t === 'c' ? 'coro' : 'hino',
   num: t === 'c' ? `C${numero}` : String(numero), rotulo: t === 'c' ? `Coro ${numero}` : `Hino ${numero}`,
 }));
+// ---------- Hinos avulsos ----------
+const avulsos = AVULSOS.map(([numero, titulo, capo, texto]) => ({ key: `a${numero}`, num: String(numero), titulo, rotulo: `Avulso ${numero}`, capo, texto }));
+const ajusteAvulso = a => ({ bpm: 70, compasso: '4/4', ...loja.ler('avulsos', {})[a.key] });
+function cifraDoAvulso(a) {
+  const acordes = a.texto.split('\n').flatMap(l => {
+    const [secao, seq] = l.split(': ');
+    return seq.split(' ').map(x => { const [ac, n] = x.split('*'); return { ...lerAcorde(ac), secao, meios: Number(n || 1) }; });
+  });
+  return { nome: a.titulo, capo: a.capo, acordes, ...ajusteAvulso(a) };
+}
+// o tom maior que mais combina com os acordes, em quintas (só para escolher entre ♯ e ♭)
+function tomDosAcordes(acordes) {
+  let melhor = 0, nota = -Infinity;
+  for (let k = -5; k <= 6; k++) {
+    const t = mod12(k * 7), v = acordes.reduce((s, a) => s + (TONS_TIPO[a.tipo].slice(0, 3).every(x => [0, 2, 4, 5, 7, 9, 11].includes(mod12(a.raiz + x - t))) ? 1 : 0), 0);
+    if (v > nota) { nota = v; melhor = k; }
+  }
+  return melhor;
+}
 function figuraReal(h) {
   const [n, d] = h.compassos[0].split('/').map(Number);
   return d === 8 && n % 3 === 0 && n > 3 && h.figura === 'semínima' ? 'semínima pontuada' : h.figura;
@@ -51,11 +70,12 @@ async function buscarPartitura(h) {
 // ---------- Opções ----------
 const op = Object.assign({
   estilo: 'melodia', voz: 0, batida: 'acorde', harmonia: 'simples', capo: 'auto', modo: 'teclado', vel: 100,
-  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8,
+  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8, lista: 'hinario',
 }, loja.ler('opcoes', {}));
 const salvarOpcoes = () => loja.gravar('opcoes', op);
 mudarVolumeOrgao(op.volume);
 const abaCifra = () => location.hash === '#cifra';
+const soAcordes = () => abaCifra() || op.lista === 'avulsos';      // sem partitura, não há melodia
 const estiloDe = cifra => cifra && op.estilo === 'melodia' ? 'acordes' : op.estilo;
 
 const opcoesCapo = (auto = true) => (auto ? '<option value="auto">Automático (menos pestanas)</option>' : '') +
@@ -64,14 +84,16 @@ $('capo').innerHTML = opcoesCapo();
 $('cfCapo').innerHTML = opcoesCapo(false);
 
 function renderMenu() {
-  const cifra = abaCifra(), est = estiloDe(cifra), mel = est === 'melodia';
+  const cifra = soAcordes(), est = estiloDe(cifra), mel = est === 'melodia';
   $('ajustes').classList.toggle('sem-hino', cifra);
   document.querySelectorAll('#estilos .inst').forEach(b => {
     b.classList.toggle('ativo', b.dataset.estilo === est);
     b.hidden = cifra && b.dataset.estilo === 'melodia';
   });
   $('estilos').className = 'segmentos ' + (cifra ? 'dois' : 'tres');
-  $('cVoz').hidden = !mel; $('cBatida').hidden = est !== 'acordes'; $('cHarmonia').hidden = mel; $('cCapo').hidden = mel || cifra;
+  $('cVoz').hidden = !mel; $('cBatida').hidden = est !== 'acordes'; $('cHarmonia').hidden = mel; $('cCapo').hidden = mel || abaCifra();
+  document.querySelectorAll('#listas .inst').forEach(b => b.classList.toggle('ativo', b.dataset.lista === op.lista));
+  $('notaAvulsos').hidden = op.lista !== 'avulsos';
   $('voz').value = op.voz; $('batida').value = op.batida; $('harmonia').value = op.harmonia; $('capo').value = op.capo;
   $('harmonia').options[0].textContent = cifra ? 'Simples: F e Bm sem pestana' : 'Simples: menos trocas, F e Bm sem pestana';
   $('harmonia').options[1].textContent = cifra ? 'Completa: F e Bm com pestana' : 'Completa';
@@ -99,6 +121,10 @@ $('estilos').addEventListener('click', e => {
   const b = e.target.closest('[data-estilo]'); if (!b) return;
   op.estilo = b.dataset.estilo; salvarOpcoes(); renderMenu();
 });
+$('listas').addEventListener('click', e => {
+  const b = e.target.closest('[data-lista]'); if (!b) return;
+  op.lista = b.dataset.lista; salvarOpcoes(); renderMenu(); $('lista').scrollTop = 0;
+});
 for (const id of ['voz', 'batida', 'harmonia', 'capo', 'estrofes', 'pausaEstrofe'])
   $(id).addEventListener('change', () => { op[id] = id === 'voz' ? Number($(id).value) : $(id).value; salvarOpcoes(); renderMenu(); });
 document.querySelectorAll('.modo[data-modo]').forEach(b => b.addEventListener('click', () => {
@@ -122,17 +148,21 @@ const limpo = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': 
 function renderLista() {
   const q = semAcento($('busca').value.trim());
   const recordes = loja.ler('recordes', {});
-  const achados = hinos.filter(h => !q || semAcento(`${h.num} ${h.titulo} ${h.rotulo}`).includes(q));
+  const avulso = op.lista === 'avulsos';
+  const achados = (avulso ? avulsos : hinos).filter(h => !q || semAcento(`${h.num} ${h.titulo} ${h.rotulo}`).includes(q));
   achados.sort((a, b) => (b.num.toLowerCase() === q) - (a.num.toLowerCase() === q));      // número exato primeiro
   $('lista').innerHTML = achados.length ? achados.map(h => {
-    const r = recordes[chaveRecorde(h.key)];
+    const r = recordes[chaveRecorde(h.key, avulso)];
     return `<li tabindex="0" data-key="${h.key}"><span class="num">${h.num}</span>
       <span class="tit">${h.titulo}</span><span class="pontilhado"></span>
-      <span class="meta">${h.compassos.join(' · ')}${r ? `<span class="est">${estrelasTxt(r.estrelas)}</span>` : ''}</span></li>`;
+      <span class="meta">${avulso ? '' : h.compassos.join(' · ')}${r ? `<span class="est">${estrelasTxt(r.estrelas)}</span>` : ''}</span></li>`;
   }).join('') : '<li class="vazio">Nenhum hino encontrado.</li>';
 }
 $('busca').addEventListener('input', () => { renderLista(); $('lista').scrollTop = 0; });
-$('lista').addEventListener('click', e => { const li = e.target.closest('[data-key]'); if (li) jogar({ h: hinos.find(h => h.key === li.dataset.key) }); });
+$('lista').addEventListener('click', e => { const li = e.target.closest('[data-key]'); if (!li) return;
+  const avulso = avulsos.find(a => a.key === li.dataset.key);
+  jogar(avulso ? { avulso, cifra: cifraDoAvulso(avulso) } : { h: hinos.find(h => h.key === li.dataset.key) });
+});
 $('lista').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('[data-key]')?.click(); });
 
 // ---------- Tocar pela cifra ----------
@@ -218,7 +248,7 @@ async function jogar(mus) {
   mostrarTela('jogo');
   $('preparo').hidden = $('pausa').hidden = $('resultado').hidden = true;
   $('tela').getContext('2d').clearRect(0, 0, $('tela').width, $('tela').height);
-  $('hTitulo').textContent = mus.h ? `${mus.h.num} · ${mus.h.titulo}` : mus.cifra.nome; $('hSub').textContent = '';
+  $('hTitulo').textContent = mus.h ? `${mus.h.num} · ${mus.h.titulo}` : (mus.avulso ? mus.avulso.num + ' · ' : '') + mus.cifra.nome; $('hSub').textContent = '';
   $('hPontos').textContent = '0'; $('hCombo').textContent = ''; $('barra').style.width = 0;
   avisar(mus.h ? 'Carregando partitura…' : '', '');
   try {
@@ -252,6 +282,13 @@ const harmoniaDo = (mus, nivel) => mus.harmonia[nivel] = mus.harmonia[nivel] || 
 // os acordes da música, já com o desenho, o nome e o capotraste
 function acordesDaMusica(mus) {
   const facil = op.harmonia === 'simples';
+  if (mus.avulso) {                       // o tom que soa é o da cifra; o capotraste muda os desenhos
+    const c = mus.cifra, soa = c.acordes.map(a => ({ ...a, raiz: mod12(a.raiz + c.capo) }));
+    const fixo = loja.ler('capos', {})[mus.avulso.key] ?? op.capo, auto = melhorCapo(soa, facil), capo = fixo === 'auto' ? auto : Number(fixo);
+    const tom = tomDosAcordes(soa.map(a => ({ ...a, raiz: mod12(a.raiz - capo) })));
+    return { capo, auto, fixo, blocos: soa.map(a => ({ forma: formaDe(a.raiz - capo, a.tipo, facil), secao: a.secao, meios: a.meios,
+      nome: capo === c.capo ? a.nome : nomeAcorde(a.raiz - capo, a.tipo, tom) })) };
+  }
   if (mus.cifra) {
     const capo = mus.cifra.capo;
     return { capo, blocos: mus.cifra.acordes.map(a => ({ forma: formaDe(a.raiz, a.tipo, facil), nome: a.nome, secao: a.secao })) };
@@ -297,7 +334,7 @@ function notasDosAcordes(blocos, medidas, est, capo, tpm100) {
 
 function preparar(mus, modo = op.modo) {
   const cifra = mus.cifra, est = estiloDe(!!cifra);
-  const base = { mus, est, modo, chave: chaveRecorde(cifra ? 'cifra:' + semAcento(cifra.nome) : mus.h.key, !!cifra), quadroId: 0, blocos: [], capo: 0 };
+  const base = { mus, est, modo, chave: chaveRecorde(mus.avulso ? mus.avulso.key : cifra ? 'cifra:' + semAcento(cifra.nome) : mus.h.key, !!cifra), quadroId: 0, blocos: [], capo: 0 };
   return cifra ? prepararCifra(base, cifra) : prepararHino(base, mus.h, mus.part);
 }
 
@@ -378,8 +415,11 @@ function prepararCifra(base, c) {
   const ts = c.compasso.split('/').map(Number), tempo = pulsoDe(ts), nom = nominal(ts);
   const tpm100 = c.bpm * tempo, tpm = tpm100 * op.vel / 100, durA = nom * c.duracao;
   const A = acordesDaMusica(base.mus);
-  const blocos = A.blocos.map((b, i) => ({ ...b, t: i * durA, dur: durA }));
-  const tFim = blocos.length * durA, medidas = [];
+  // nos avulsos cada acorde tem a sua duração, em meios compassos (no 3/4, em compassos: metade não cai no tempo)
+  const meio = ts[0] === 3 && ts[1] === 4 ? nom : nom / 2;
+  let tFim = 0;
+  const blocos = A.blocos.map(b => { const t = tFim, dur = b.meios ? b.meios * meio : durA; tFim += dur; return { ...b, t, dur }; });
+  const medidas = [];
   for (let t = 0; t < tFim - 1; t += nom) medidas.push({ t, fim: t + nom, ts, pos0: 0 });
   const notas = notasDosAcordes(blocos, medidas, base.est, A.capo, tpm100);
   const eventos = [];
@@ -398,19 +438,27 @@ function prepararCifra(base, c) {
 function mostrarPreparo() {
   silenciar(); avisar('', '');
   const mus = musica, A = acordesDaMusica(mus), est = estiloDe(!!mus.cifra);
-  $('pvTipo').textContent = (mus.h ? mus.h.rotulo : 'Pela cifra') + ' · ' + ESTILOS[est];
+  $('pvTipo').textContent = (mus.h || mus.avulso || { rotulo: 'Pela cifra' }).rotulo + ' · ' + ESTILOS[est];
   $('pvTitulo').textContent = mus.h ? mus.h.titulo : mus.cifra.nome;
   const capoTxt = A.capo ? `capotraste na <strong>${A.capo}ª casa</strong>` : '<strong>sem capotraste</strong>';
-  if (mus.h) {
+  if (mus.avulso) {
+    const c = mus.cifra;
+    $('pvTom').innerHTML = capoTxt[0].toUpperCase() + capoTxt.slice(1).replace('<strong>sem', '<strong>Sem') + (A.capo === c.capo ? ', com os acordes escritos na cifra.'
+      : `. A cifra foi escrita ${c.capo ? `com capotraste na ${c.capo}ª casa` : 'sem capotraste'}; o som é o mesmo, só mudam os desenhos.`);
+    $('pvBpm').value = c.bpm; $('pvCompasso').value = c.compasso;
+  } else if (mus.h) {
     const tom = nomeTom(A.harm.tom, A.harm.menor), des = nomeTom(tomDosDesenhos(A.harm.tom, A.capo), A.harm.menor);
     $('pvTom').innerHTML = `Soa em ${tom}, ${capoTxt}` + (A.capo ? `, com os desenhos de ${des}.` : '.');
-    $('pvCapo').innerHTML = opcoesCapo().replace('Automático (menos pestanas)', `Auto (${A.auto ? A.auto + 'ª casa' : 'sem capo'})`);
-    $('pvCapo').value = A.fixo;
-    if (!$('pvCapo').value) $('pvCapo').value = 'auto';
   } else {
     $('pvTom').innerHTML = capoTxt[0].toUpperCase() + capoTxt.slice(1).replace('<strong>sem', '<strong>Sem') + `, ${mus.cifra.compasso}, ${mus.cifra.bpm} batidas por minuto` + (op.vel < 100 ? ` a ${op.vel}%.` : '.');
   }
-  $('pvCapo').closest('label').hidden = !mus.h;
+  if (!mus.cifra || mus.avulso) {
+    $('pvCapo').innerHTML = opcoesCapo().replace('Automático (menos pestanas)', `Auto (${A.auto ? A.auto + 'ª casa' : 'sem capo'})`);
+    $('pvCapo').value = A.fixo;
+    if (!$('pvCapo').value) $('pvCapo').value = 'auto';
+  }
+  $('pvCapo').closest('label').hidden = !mus.h && !mus.avulso;
+  document.querySelectorAll('.so-avulso').forEach(e => { e.hidden = !mus.avulso; });
   $('pvHarmonia').value = op.harmonia;
   const usos = new Map();
   const estrofe2 = mus.h && op.estrofes === '1' && mus.part.seq.find(s => s.estrofe > 1);
@@ -437,10 +485,15 @@ function pintarDiagrama(c, forma, nome, tema, w, h) {
   desenharAcorde(ctx, forma, 0, 0, w, h, tema, nome);
 }
 $('pvCapo').addEventListener('change', () => {
-  const capos = loja.ler('capos', {}), v = $('pvCapo').value;
-  capos[musica.h.key] = v === 'auto' ? 'auto' : Number(v);
-  if (String(capos[musica.h.key]) === String(op.capo)) delete capos[musica.h.key];
+  const capos = loja.ler('capos', {}), v = $('pvCapo').value, { key } = musica.h || musica.avulso;
+  capos[key] = v === 'auto' ? 'auto' : Number(v);
+  if (String(capos[key]) === String(op.capo)) delete capos[key];
   loja.gravar('capos', capos); mostrarPreparo();
+});
+for (const [id, k] of [['pvBpm', 'bpm'], ['pvCompasso', 'compasso']]) $(id).addEventListener('change', () => {
+  const v = k === 'bpm' ? Math.max(30, Math.min(240, Math.round(Number($(id).value)) || 70)) : $(id).value;
+  const todos = loja.ler('avulsos', {}); $(id).value = musica.cifra[k] = v;
+  todos[musica.avulso.key] = { bpm: musica.cifra.bpm, compasso: musica.cifra.compasso }; loja.gravar('avulsos', todos);
 });
 $('pvHarmonia').addEventListener('change', () => { op.harmonia = $('pvHarmonia').value; salvarOpcoes(); mostrarPreparo(); });
 $('pvComecar').addEventListener('click', () => iniciar());

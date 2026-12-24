@@ -30,6 +30,10 @@ As partituras não têm cifra. O jogo calcula os acordes pelas quatro vozes: em 
 
 É uma harmonia calculada, não a oficial do hinário. Pode haver trechos em que um músico escolheria outro acorde.
 
+## Hinos avulsos
+
+No índice, escolha **Avulsos** para tocar 150 hinos que não estão no hinário, nos modos acordes e dedilhado. Eles não têm partitura: só os títulos e a sequência de acordes ficam no site, sem a letra. A duração de cada acorde é estimada, e você ajusta as batidas por minuto e o compasso de cada hino na tela dos acordes.
+
 ## Tocar pela cifra
 
 Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as linhas de acordes contam; a letra é ignorada. Você escolhe as batidas por minuto, o capotraste, o compasso (4/4, 3/4, 2/4 ou 6/8) e quanto dura cada acorde. Acordes complexos viram o maior, menor ou com sétima mais próximo.
@@ -57,3 +61,5 @@ Funciona direto no navegador, no celular e no computador, sem instalar nada. Os 
 ## Créditos
 
 As partituras do Hinário 5 em MuseScore são do projeto [ccb-hinario-5-do](https://github.com/eneiasramos/ccb-hinario-5-do), de Enéias Ramos de Melo. Elas são buscadas na hora em que você joga e não ficam guardadas neste repositório.
+
+Os acordes dos avulsos vêm do PDF "Hinos Avulsos", organizado por Adriel Miqueias Pereira.

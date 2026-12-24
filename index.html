@@ -120,7 +120,12 @@
         <h2>Índice</h2>
         <input id="busca" type="search" placeholder="Número ou título" autocomplete="off" aria-label="Procurar hino">
       </div>
+      <div id="listas" class="segmentos dois">
+        <button class="inst" data-lista="hinario"><b>Hinário 5</b><small>480 hinos e 6 coros</small></button>
+        <button class="inst" data-lista="avulsos"><b>Avulsos</b><small>150 hinos, só acordes</small></button>
+      </div>
       <p class="resumo"><span data-resumo></span> <button class="link" data-ir-opcoes>Mudar opções</button></p>
+      <p class="nota" id="notaAvulsos" hidden>Os avulsos têm só os acordes, para bater ou dedilhar. A duração de cada um é estimada: ajuste as batidas por minuto na tela dos acordes.</p>
       <ol id="lista" class="lista"></ol>
     </section>
   </main>
@@ -219,7 +224,7 @@
   </main>
 
   <footer class="rodape">
-    Partituras do Hinário 5 em MuseScore por Enéias Ramos de Melo (<a href="https://github.com/eneiasramos/ccb-hinario-5-do" target="_blank" rel="noopener">ccb-hinario-5-do</a>), carregadas na hora em que você joga. Os acordes são calculados pelo jogo a partir das quatro vozes.
+    Partituras do Hinário 5 em MuseScore por Enéias Ramos de Melo (<a href="https://github.com/eneiasramos/ccb-hinario-5-do" target="_blank" rel="noopener">ccb-hinario-5-do</a>), carregadas na hora em que você joga. Os acordes são calculados pelo jogo a partir das quatro vozes. Acordes dos avulsos: PDF “Hinos Avulsos”, organizado por Adriel Miqueias Pereira.
   </footer>
 </div>
 
@@ -249,6 +254,8 @@
         <label class="campo"><span>Capotraste</span><select id="pvCapo"></select></label>
         <label class="campo"><span>Harmonia</span>
           <select id="pvHarmonia"><option value="simples">Simples</option><option value="completa">Completa</option></select></label>
+        <label class="campo so-avulso"><span>Batidas por minuto</span><input type="number" id="pvBpm" min="30" max="240" inputmode="numeric"></label>
+        <label class="campo so-avulso"><span>Compasso</span><select id="pvCompasso"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option></select></label>
       </div>
       <p class="pv-dica">Toque num desenho para ouvir.</p>
       <div id="pvAcordes" class="pv-acordes"></div>
@@ -290,6 +297,7 @@
 </div>
 
 <script src="hinario5.js"></script>
+<script src="avulsos.js"></script>
 <script src="leitor.js"></script>
 <script src="harmonia.js"></script>
 <script src="som.js"></script>
