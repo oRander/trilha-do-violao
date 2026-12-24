@@ -90,7 +90,7 @@ function renderMenu() {
   $('estrofes').value = op.estrofes; $('pausaEstrofe').value = op.pausaEstrofe;
   $('optIntro').checked = op.intro; $('optAcomp').checked = op.acomp; $('optMelodia').checked = op.melodia;
   $('volume').value = op.volume;
-  const resumo = [ESTILOS[est], mel ? VOZES[op.voz].toLowerCase() : 'harmonia ' + op.harmonia, op.modo === 'mic' ? 'com microfone' : 'sem microfone', op.vel + '%'].join(' · ');
+  const resumo = [ESTILOS[est], mel ? VOZES[op.voz].toLowerCase() : 'harmonia ' + op.harmonia, { mic: 'com microfone', teclado: 'sem microfone', ouvir: 'só ouvir' }[op.modo], op.vel + '%'].join(' · ');
   document.querySelectorAll('[data-resumo]').forEach(e => { e.textContent = resumo + '.'; });
   renderLista();
 }
@@ -113,7 +113,7 @@ document.querySelectorAll('[data-ir-opcoes]').forEach(b => b.addEventListener('c
 // ---------- Lista de hinos ----------
 function chaveRecorde(key, cifra) {
   const est = estiloDe(cifra);
-  return [key, est, est === 'melodia' ? op.voz : est === 'acordes' ? op.batida + '-' + op.harmonia : op.harmonia, op.modo].join('|');
+  return [key, est, est === 'melodia' ? op.voz : est === 'acordes' ? op.batida + '-' + op.harmonia : op.harmonia, op.modo === 'mic' ? 'mic' : 'teclado'].join('|');
 }
 const estrelasTxt = n => '★'.repeat(n) + `<i>${'★'.repeat(3 - n)}</i>`;
 const semAcento = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -234,15 +234,16 @@ async function jogar(mus) {
   }
 }
 
-async function iniciar() {
+// modo: 'mic', 'teclado' ou 'ouvir' (o site toca o violão sozinho)
+async function iniciar(modo = op.modo) {
   const meu = pedido;
-  if (op.modo === 'mic' && !await ligarMicrofone()) {
+  if (modo === 'mic' && !await ligarMicrofone()) {
     if (meu === pedido) { $('preparo').hidden = true; avisar('Sem acesso ao microfone', 'Permita no navegador ou jogue sem microfone. Toque em Pausa para voltar.'); J = null; }
     return;
   }
   if (meu !== pedido) { desligarMicrofone(); return; }
   $('preparo').hidden = true;
-  J = preparar(musica);
+  J = preparar(musica, modo);
   comecar();
 }
 
@@ -294,9 +295,9 @@ function notasDosAcordes(blocos, medidas, est, capo, tpm100) {
   return out;
 }
 
-function preparar(mus) {
+function preparar(mus, modo = op.modo) {
   const cifra = mus.cifra, est = estiloDe(!!cifra);
-  const base = { mus, est, chave: chaveRecorde(cifra ? 'cifra:' + semAcento(cifra.nome) : mus.h.key, !!cifra), quadroId: 0, blocos: [], capo: 0 };
+  const base = { mus, est, modo, chave: chaveRecorde(cifra ? 'cifra:' + semAcento(cifra.nome) : mus.h.key, !!cifra), quadroId: 0, blocos: [], capo: 0 };
   return cifra ? prepararCifra(base, cifra) : prepararHino(base, mus.h, mus.part);
 }
 
@@ -357,7 +358,7 @@ function prepararHino(base, h, part) {
     // sem introdução: um compasso de contagem
     for (let k = 0; -L + k * tempo < -1; k++) eventos.push({ g: -L + k * tempo, clique: true, forte: (k * tempo) % nominal(M0.ts) === 0 });
   }
-  const comVoz = est === 'melodia', melodiaNoOrgao = comVoz && op.melodia && op.modo !== 'mic';
+  const comVoz = est === 'melodia', melodiaNoOrgao = comVoz && op.melodia && base.modo === 'teclado';
   if (op.acomp || melodiaNoOrgao) for (const n of part.notas) {
     if (n.t >= tFim) continue;
     const minha = comVoz && n.partes?.includes(voz);
@@ -442,13 +443,14 @@ $('pvCapo').addEventListener('change', () => {
   loja.gravar('capos', capos); mostrarPreparo();
 });
 $('pvHarmonia').addEventListener('change', () => { op.harmonia = $('pvHarmonia').value; salvarOpcoes(); mostrarPreparo(); });
-$('pvComecar').addEventListener('click', iniciar);
+$('pvComecar').addEventListener('click', () => iniciar());
+$('pvOuvir').addEventListener('click', () => iniciar('ouvir'));
 $('pvVoltar').addEventListener('click', sair);
 
 function comecar() {
   Object.assign(J, {
     gBase: -J.L, t0: audio.currentTime + 0.25, pausado: false, fim: false,
-    pEvento: 0, iPend: 0, pontos: 0, combo: 0, maxCombo: 0, cont: { perfeito: 0, bom: 0, erro: 0 },
+    pEvento: 0, pSom: 0, iPend: 0, pontos: 0, combo: 0, maxCombo: 0, cont: { perfeito: 0, bom: 0, erro: 0 },
     efeitos: [], aceso: [0, 0, 0, 0, 0, 0], toques: [], ouvido: null,
   });
   for (const n of J.notas) n.estado = null;
@@ -456,9 +458,9 @@ function comecar() {
   document.activeElement?.blur();
   $('pausa').hidden = $('resultado').hidden = $('preparo').hidden = true;
   $('bVerAcordes').hidden = J.est === 'melodia';
-  $('hSub').textContent = [ESTILOS[J.est], J.sub, J.est !== 'melodia' && (J.capo ? `capo ${J.capo}ª` : 'sem capo'), op.vel < 100 && op.vel + '%', J.nEst > 1 && `${J.nEst} estrofes`].filter(Boolean).join(' · ');
+  $('hSub').textContent = [J.modo === 'ouvir' && 'Só ouvir', ESTILOS[J.est], J.sub, J.est !== 'melodia' && (J.capo ? `capo ${J.capo}ª` : 'sem capo'), op.vel < 100 && op.vel + '%', J.nEst > 1 && `${J.nEst} estrofes`].filter(Boolean).join(' · ');
   // deixa prontas as cordas que vão soar, para não engasgar no meio
-  if (op.modo !== 'mic') for (const m of new Set(J.notas.flatMap(n => n.midis || [n.m]))) if (m !== null) bufferCorda(m);
+  if (J.modo !== 'mic') for (const m of new Set(J.notas.flatMap(n => n.midis || [n.m]))) if (m !== null) bufferCorda(m);
   J.t0 = audio.currentTime + 0.25;
   const id = ++J.quadroId;
   requestAnimationFrame(() => quadro(J, id));
@@ -480,7 +482,8 @@ function passoDoJogo() {
   const g = tickAgora();
   agendar(g);
   const gv = g - ticks(latenciaSaida());     // o que se ouve e se vê agora
-  if (op.modo === 'mic') julgarMicrofone(gv);
+  if (J.modo === 'mic') julgarMicrofone(gv);
+  if (J.modo === 'ouvir') mostrarTocadas(gv);
   varrerPerdidas(gv);
   desenhar(gv);
   atualizarHud(gv);
@@ -496,6 +499,21 @@ function agendar(g) {
     if (e.clique) somClique(e.forte, quando);
     else tocarOrgao(e.som, quando, seg(e.dur) * 0.97, e.vol);
   }
+  // só ouvir: o violão também é agendado antes, para sair exatamente no tempo
+  if (J.modo === 'ouvir') while (J.pSom < J.notas.length && J.notas[J.pSom].t < adiante) {
+    const n = J.notas[J.pSom++];
+    if (n.t >= g - ticks(0.05)) soarNota(n, J.t0 + seg(n.t - J.gBase), seg(n.dur));
+  }
+}
+function mostrarTocadas(gv) {
+  for (let i = J.iPend; i < J.notas.length && J.notas[i].t <= gv; i++) {
+    const n = J.notas[i];
+    if (!n.estado) { n.estado = 'tocada'; acender(n.midis ? null : n.corda); }
+  }
+}
+function soarNota(n, quando, dur) {
+  if (n.midis) tocarBatida(n.midis, quando, Math.max(0.3, dur));
+  else tocarViolao(n.m, quando, Math.max(0.2, dur) + (n.dedo ? 0.5 : 0), 0.5);
 }
 
 // ---------- Julgamento ----------
@@ -513,7 +531,7 @@ const candidatas = (g, janela, serve = () => true) => {
 };
 
 function apertar(corda) {
-  if (!J || J.pausado || J.fim || op.modo === 'mic') return;
+  if (!J || J.pausado || J.fim || J.modo !== 'teclado') return;
   const batida = J.est === 'acordes';
   acender(batida ? null : corda);
   const g = tickAgora() - ticks(latenciaSaida());
@@ -553,7 +571,7 @@ function julgarMicrofone(gv) {
 const tickNoTempo = t => J.gBase + (t - J.t0) * J.tpm / 60 - ticks(latenciaSaida() + ATRASO_MIC);
 
 function varrerPerdidas(gv) {
-  const limite = ticks(op.modo === 'mic' ? JANELA_MIC + ATRASO_MIC + ANALISE_MIC : JANELA_TECLA);
+  const limite = ticks(J.modo === 'mic' ? JANELA_MIC + ATRASO_MIC + ANALISE_MIC : JANELA_TECLA);
   for (let i = J.iPend; i < J.notas.length; i++) {
     const n = J.notas[i];
     if (n.t > gv) break;
@@ -563,7 +581,7 @@ function varrerPerdidas(gv) {
 }
 
 function acertou(n, erroSeg, g) {
-  const mic = op.modo === 'mic';
+  const mic = J.modo === 'mic';
   const perfeito = erroSeg <= (mic ? PERFEITO_MIC : PERFEITO_TECLA);
   n.estado = perfeito ? 'perfeito' : 'bom';
   J.cont[n.estado]++;
@@ -571,8 +589,7 @@ function acertou(n, erroSeg, g) {
   J.pontos += (perfeito ? 100 : 60) * multiplicador();
   efeito(n.midis ? null : n.corda, perfeito ? 'Perfeito!' : 'Bom', perfeito ? '#f1d58a' : '#e8dfcc');
   if (mic) return;
-  if (n.midis) { tocarBatida(n.midis, null, Math.max(0.3, seg(n.t + n.dur - g))); }
-  else tocarViolao(n.m, null, Math.max(0.2, seg(n.t + n.dur - g)) + (n.dedo ? 0.5 : 0), 0.5);
+  soarNota(n, null, seg(n.t + n.dur - g));
 }
 
 function errou(n) {
@@ -592,7 +609,7 @@ addEventListener('keydown', e => {
   if ($('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('preparo').hidden) { if (e.key === 'Escape') sair(); return; }
   if (!$('resultado').hidden) { if (e.key === 'Escape') sair(); return; }
-  const batida = J?.est === 'acordes' && !J.pausado, i = TECLAS.indexOf(e.key.toLowerCase());
+  const batida = J?.est === 'acordes' && J.modo !== 'ouvir' && !J.pausado, i = TECLAS.indexOf(e.key.toLowerCase());
   if (i >= 0) { e.preventDefault(); apertar(i); }
   else if (e.key === ' ' && batida) { e.preventDefault(); apertar(null); }
   else if (e.key === 'Escape' || (e.key === ' ' && document.activeElement?.tagName !== 'BUTTON')) { e.preventDefault(); alternarPausa(); }
@@ -612,6 +629,11 @@ function alternarPausa() {
     J.pausado = false;
     J.gBase = J.gPausa; J.t0 = audio.currentTime + 0.4;
     J.pEvento = J.eventos.findIndex(e => e.g >= J.gBase); if (J.pEvento < 0) J.pEvento = J.eventos.length;
+    if (J.modo === 'ouvir') {                // toca de novo o segundo que voltou
+      const i = J.notas.findIndex(n => n.t >= J.gBase);
+      J.pSom = J.iPend = i < 0 ? J.notas.length : i;
+      for (let k = J.pSom; k < J.notas.length; k++) J.notas[k].estado = null;
+    }
     J.toques = []; mic.lidoEm = null; mic.espectro = null;
     $('pausa').hidden = true; $('preparo').hidden = true;
     document.activeElement?.blur();
@@ -625,6 +647,7 @@ $('bPausa').addEventListener('click', alternarPausa);
 $('bContinuar').addEventListener('click', alternarPausa);
 $('bRecomecar').addEventListener('click', () => { if (J) comecar(); });
 $('bDeNovo').addEventListener('click', () => { if (J) comecar(); });
+$('bSuaVez').addEventListener('click', () => iniciar(op.modo === 'ouvir' ? 'teclado' : op.modo));
 $('bVerAcordes').addEventListener('click', () => {     // volta à tela dos acordes; "Começar" recomeça
   if (!J) return;
   J.fim = true; $('pausa').hidden = true; mostrarPreparo();
@@ -642,6 +665,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && J &
 // ---------- Fim ----------
 function terminar() {
   J.fim = true;
+  const ouviu = J.modo === 'ouvir';
+  for (const id of ['rEstrelas', 'rRecorde', 'rNumeros', 'rDetalhe']) $(id).hidden = ouviu;
+  $('bSuaVez').hidden = !ouviu; $('bDeNovo').textContent = ouviu ? 'Ouvir de novo' : 'Jogar de novo';
+  $('bDeNovo').className = ouviu ? 'secundario' : 'principal';
+  if (ouviu) { $('rTitulo').textContent = 'Agora é a sua vez'; $('resultado').hidden = false; return; }
   const total = J.notas.length || 1, { perfeito, bom, erro } = J.cont;
   const acertos = (perfeito + bom) / total;
   const estrelas = acertos >= 0.95 ? 3 : acertos >= 0.8 ? 2 : acertos >= 0.6 ? 1 : 0;
@@ -677,7 +705,7 @@ function avisar(l1, l2, grande = '') {
 }
 
 function atualizarHud(g) {
-  $('hPontos').textContent = J.pontos.toLocaleString('pt-BR');
+  $('hPontos').textContent = J.modo === 'ouvir' ? '' : J.pontos.toLocaleString('pt-BR');
   const m = multiplicador();
   $('hCombo').textContent = J.combo >= 3 ? `combo ${J.combo}${m > 1 ? ' · ×' + m : ''}` : '';
   $('barra').style.width = `${Math.max(0, Math.min(100, g / J.tFim * 100))}%`;
@@ -793,17 +821,17 @@ function desenhar(g) {
     ctx.fillStyle = acesa(i) ? CORES[i] : '#e8dfcc';
     ctx.font = `700 ${Math.round(Math.min(26, 14 + faixa / 20))}px ${SERIF}`;
     ctx.fillText(NOMES_CORDAS[i], cx(i), yToque + 23);
-    if (op.modo !== 'mic' && J.est !== 'acordes') {
+    if (J.modo === 'teclado' && J.est !== 'acordes') {
       ctx.fillStyle = '#a08d78'; ctx.font = `600 11px ${SANS}`;
       ctx.fillText(faixa > 90 ? 'TECLA ' + TECLAS[i].toUpperCase() : TECLAS[i].toUpperCase(), cx(i), yToque + 44);
     }
   }
-  if (op.modo !== 'mic' && J.est === 'acordes') {
+  if (J.modo === 'teclado' && J.est === 'acordes') {
     ctx.fillStyle = '#a08d78'; ctx.font = `600 11px ${SANS}`; ctx.fillText('ESPAÇO OU TOQUE NA TELA', W / 2, yToque + 46);
   }
 
   // o que o microfone ouviu, e o medidor de volume com a marca do limiar
-  if (op.modo === 'mic') {
+  if (J.modo === 'mic') {
     const y = yToque + 46, mw = Math.min(220, larg * 0.5), mx = W / 2 - mw / 2, my = y + 13;
     ctx.font = `500 13px ${SANS}`; ctx.fillStyle = J.ouvido ? '#e8dfcc' : '#a08d78';
     ctx.fillText(J.ouvido ? 'ouvi ' + J.ouvido : 'escutando…', W / 2, y);

@@ -69,6 +69,10 @@
             <b>Sem microfone</b>
             <span id="dicaTeclas"></span>
           </button>
+          <button class="modo" data-modo="ouvir">
+            <b>Só ouvir</b>
+            <span>O site toca o violão sozinho, e você acompanha as notas descendo. Não vale pontos.</span>
+          </button>
         </div>
         <div id="testeMic" class="teste-mic">
           <button id="bTesteMic" class="link">Testar microfone</button>
@@ -250,6 +254,7 @@
       <div id="pvAcordes" class="pv-acordes"></div>
       <div class="pv-botoes">
         <button id="pvComecar" class="principal">Começar</button>
+        <button id="pvOuvir" class="link">Ouvir antes</button>
         <button id="pvVoltar" class="link">Voltar</button>
       </div>
     </div>
@@ -271,12 +276,13 @@
       <div id="rEstrelas" class="estrelas"></div>
       <h2 id="rTitulo"></h2>
       <div id="rRecorde" class="recorde"></div>
-      <div class="numeros">
+      <div class="numeros" id="rNumeros">
         <div><b id="rPontos"></b><small>pontos</small></div>
         <div><b id="rAcertos"></b><small>acertos</small></div>
         <div><b id="rCombo"></b><small>maior combo</small></div>
       </div>
       <div id="rDetalhe" class="detalhe"></div>
+      <button id="bSuaVez" class="principal" hidden>Tocar agora</button>
       <button id="bDeNovo" class="principal">Jogar de novo</button>
       <button id="bVoltar" class="link">Escolher outra música</button>
     </div>

@@ -254,7 +254,8 @@ select { text-overflow: ellipsis; }
 .pv-acordes canvas { width: 104px; height: 142px; display: block; margin: 0 auto; }
 .pv-acordes small { display: block; text-align: center; font-size: .72rem; color: var(--tinta-2); margin-top: 2px; }
 .pv-botoes { position: sticky; bottom: 0; margin-top: auto; background: var(--papel); display: flex; align-items: center; gap: 24px; padding: 14px 0 max(16px, env(safe-area-inset-bottom)); border-top: 1px solid var(--fio); }
-.pv-botoes .principal { width: auto; min-width: 190px; margin: 0; }
+.pv-botoes .principal { width: auto; min-width: 150px; margin: 0; }
+.pv-botoes .link { white-space: nowrap; }
 
 @media (max-width: 860px) {
   .cabecalho { padding: 26px 18px 0; }

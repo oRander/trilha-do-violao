@@ -18,6 +18,7 @@ Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próxim
 
 - **🎤 Com microfone:** você toca no violão de verdade. O jogo percebe o ataque da corda e confere a nota ou o acorde. Nota repetida pede um toque novo. Use fones de ouvido para o microfone escutar só você, e não o órgão.
 - **⌨️ Sem microfone:** teclas `S` `D` `F` `J` `K` `L` (da corda mais grave para a mais aguda) ou toque na pista. No modo acordes, `Espaço` ou toque em qualquer lugar da tela. O violão soa quando você acerta.
+- **🎧 Só ouvir:** o site toca o violão sozinho, com as notas descendo, para você conhecer a música antes. Também dá para usar "Ouvir antes" na tela dos acordes.
 - `Esc` pausa o jogo.
 
 ## Harmonia automática
