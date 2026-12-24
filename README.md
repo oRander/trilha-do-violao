@@ -1,0 +1,58 @@
+# 🎸 Trilha do Violão
+
+Jogo de ritmo para **violão** com os hinos do Hinário 5. A melodia, os acordes ou o dedilhado descem por seis pistas, uma para cada corda (Mi Lá Ré Sol Si Mi). Cada nota mostra a **casa** em número grande. O órgão faz a introdução e acompanha você.
+
+**Jogue:** https://orander.github.io/trilha-do-violao/
+
+É irmão do [Trilha das Cordas](https://github.com/orander/trilha-das-cordas), para violino, viola, violoncelo e contrabaixo.
+
+## O que tocar
+
+- **Melodia:** uma voz do hino (soprano, contralto, tenor ou baixo), na 1ª posição, com a casa e o nome da nota. Soprano e contralto soam uma oitava abaixo do escrito
+- **Acordes:** uma barra atravessa as seis cordas com a cifra e a casa de cada uma (× para corda que não toca). Uma batida por acorde ou uma por tempo
+- **Dedilhado:** os mesmos acordes corda por corda, com p, i, m, a. O polegar faz o baixo do acorde; indicador, médio e anelar ficam nas cordas Sol, Si e Mi. O padrão muda conforme o compasso
+
+Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próximo. Antes de começar, você vê o capotraste e todos os acordes da música, e pode tocar em cada um para ouvir.
+
+## Como jogar
+
+- **🎤 Com microfone:** você toca no violão de verdade. O jogo percebe o ataque da corda e confere a nota ou o acorde. Nota repetida pede um toque novo. Use fones de ouvido para o microfone escutar só você, e não o órgão.
+- **⌨️ Sem microfone:** teclas `S` `D` `F` `J` `K` `L` (da corda mais grave para a mais aguda) ou toque na pista. No modo acordes, `Espaço` ou toque em qualquer lugar da tela. O violão soa quando você acerta.
+- `Esc` pausa o jogo.
+
+## Harmonia automática
+
+As partituras não têm cifra. O jogo calcula os acordes pelas quatro vozes: em cada tempo, dá uma nota para cada acorde maior, menor e com sétima, e o algoritmo de Viterbi acha a melhor sequência. Trocar de acorde tem um custo, menor no tempo forte. O baixo e o tom do hino ajudam a decidir.
+
+- **Harmonia simples** (menos trocas, F e Bm sem pestana) ou **completa**
+- **Capotraste automático:** testa as casas 0 a 7 e escolhe a que dá menos pestanas. Também dá para escolher à mão. O tom que soa não muda, só os desenhos
+
+É uma harmonia calculada, não a oficial do hinário. Pode haver trechos em que um músico escolheria outro acorde.
+
+## Tocar pela cifra
+
+Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as linhas de acordes contam; a letra é ignorada. Você escolhe as batidas por minuto, o capotraste, o compasso (4/4, 3/4, 2/4 ou 6/8) e quanto dura cada acorde. Acordes complexos viram o maior, menor ou com sétima mais próximo.
+
+## Treino do braço
+
+- **Notas:** cordas soltas, agudas e graves, escalas maiores de Dó, Sol, Ré, Lá e Mi, notas com sustenido e o braço inteiro até a 12ª casa
+- **Acordes:** maiores, menores, com sétima, trocas em Dó, Sol e Ré, e pestanas
+- Responda pelo microfone ou tocando no braço desenhado, com a opção de esconder o lugar
+- O relatório no final mostra o que você errou e onde demorou mais
+
+## Afinador
+
+Descobre sozinho qual corda você tocou, diz se deve apertar ou afrouxar e toca o som certo de cada uma.
+
+## Outros recursos
+
+- Os 480 hinos e 6 coros do Hinário 5, com busca por número ou nome
+- Velocidade de 50% a 100%, só a 1ª estrofe ou o hino inteiro, com pausa entre as estrofes
+- Pontos, combo com multiplicador (até ×4), estrelas e recorde por hino
+- Som de violão feito na hora (Karplus-Strong), sem arquivos de áudio
+
+Funciona direto no navegador, no celular e no computador, sem instalar nada. Os recordes ficam salvos no próprio aparelho.
+
+## Créditos
+
+As partituras do Hinário 5 em MuseScore são do projeto [ccb-hinario-5-do](https://github.com/eneiasramos/ccb-hinario-5-do), de Enéias Ramos de Melo. Elas são buscadas na hora em que você joga e não ficam guardadas neste repositório.
