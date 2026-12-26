@@ -20,7 +20,7 @@
     <p class="sobre">Hinário 5 · violão</p>
     <h1>Trilha do Violão</h1>
     <p class="lide">A melodia, os acordes ou o dedilhado descem pelas seis cordas, com a casa de cada nota. Toque na hora certa. O órgão faz a introdução e acompanha.</p>
-    <nav class="abas"><a href="#hinos">Hinos</a><a href="#cifra">Cifra</a><a href="#braco">Treino do braço</a><a href="#afinador">Afinador</a></nav>
+    <nav class="abas"><a href="#hinos">Hinos</a><a href="#aprender">Aprender</a><a href="#cifra">Cifra</a><a href="#braco">Treino do braço</a><a href="#afinador">Afinador</a></nav>
   </header>
 
   <main class="folha" id="painelHinos">
@@ -152,6 +152,14 @@
       </div>
       <p class="nota">O andamento é um palpite: ajuste as batidas por minuto até ficar como você conhece a música. No 6/8, cada batida é uma semínima pontuada.</p>
     </section>
+  </main>
+
+  <main class="folha" id="painelAprender" hidden>
+    <aside class="ajustes trilha">
+      <div class="a-progresso" id="aProgresso"></div>
+      <div id="aLicoes"></div>
+    </aside>
+    <section class="palco aprender" id="aLicao" aria-live="polite"></section>
   </main>
 
   <main class="folha" id="painelBraco" hidden>
@@ -302,6 +310,7 @@
 <script src="harmonia.js"></script>
 <script src="som.js"></script>
 <script src="jogo.js"></script>
+<script src="aprender.js"></script>
 <script src="treino.js"></script>
 </body>
 </html>

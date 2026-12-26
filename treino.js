@@ -9,8 +9,12 @@ const lugares = (cordas, ate, serve) => cordas.flatMap(c => [...Array(ate + 1).k
 // 1ª posição sem repetir a mesma nota: na corda Sol vai até a casa 3, nas outras até a 4
 const posicao1 = (cordas, serve) => lugares(cordas, 4, (pc, f, c) => serve(pc) && !(f === 4 && c === 3) && !(f > 3 && serve === natural));
 const natural = pc => NATURAIS.includes(pc);
-const escala = (nome, m0, tom) => ({ id: 'esc' + m0, nome: `Escala de ${nome} maior`, desc: 'Uma oitava, subindo e descendo, na 1ª posição.',
-  alvos: () => { const s = [0, 2, 4, 5, 7, 9, 11, 12].map(d => { const { corda, casa } = casaDaNota(m0 + d); return alvoNota(corda, casa, tom); }); return [...s, ...s.slice(0, -1).reverse()]; } });
+const MAIOR = [0, 2, 4, 5, 7, 9, 11, 12], MENOR = [0, 2, 3, 5, 7, 8, 10, 12];
+const escala = (nome, m0, tom, menor = false) => ({ id: (menor ? 'escm' : 'esc') + m0, nome: `Escala de ${nome} ${menor ? 'menor' : 'maior'}`,
+  desc: menor ? 'A escala menor natural: uma oitava, subindo e descendo, na 1ª posição.' : 'Uma oitava, subindo e descendo, na 1ª posição.',
+  alvos: () => { const s = (menor ? MENOR : MAIOR).map(d => { const { corda, casa } = casaDaNota(m0 + d); return alvoNota(corda, casa, tom); }); return [...s, ...s.slice(0, -1).reverse()]; } });
+// as notas de um acorde, corda por corda, da mais grave que ele usa até a Mi aguda
+const arpejo = cifra => { const f = alvoAcorde(cifra).forma; return f.casas.flatMap((c, i) => c === null ? [] : [alvoNota(i, c, f.tipo === 'm' ? 0 : 1)]); };
 
 function sortear(base, n) {         // todos aparecem antes de repetir, e nunca dois iguais seguidos
   const out = [];
@@ -33,19 +37,34 @@ const acordes = lista => lista.split(' ').map(c => alvoAcorde(c));
 
 const EX_NOTAS = [
   { id: 'soltas', nome: 'Cordas soltas', desc: 'As seis cordas, sorteadas. É o começo de tudo.', alvos: () => sortear(lugares([0, 1, 2, 3, 4, 5], 0, () => true), 12) },
-  { id: 'agudas', nome: 'Cordas agudas', desc: 'Notas naturais nas cordas Sol, Si e Mi, até a 3ª casa.', alvos: () => sortear(posicao1([3, 4, 5], natural), 16) },
   { id: 'graves', nome: 'Cordas graves', desc: 'Notas naturais nas cordas Mi, Lá e Ré, até a 3ª casa.', alvos: () => sortear(posicao1([0, 1, 2], natural), 16) },
-  escala('Dó', 48, 0), escala('Sol', 43, 1), escala('Ré', 50, 2), escala('Lá', 45, 3), escala('Mi', 40, 4),
+  { id: 'agudas', nome: 'Cordas agudas', desc: 'Notas naturais nas cordas Sol, Si e Mi, até a 3ª casa.', alvos: () => sortear(posicao1([3, 4, 5], natural), 16) },
+  { id: 'naturais', nome: 'Notas naturais', desc: 'Dó, Ré, Mi, Fá, Sol, Lá e Si nas seis cordas, até a 3ª casa.', alvos: () => sortear(posicao1([0, 1, 2, 3, 4, 5], natural), 20) },
+  { id: 'cromatica', nome: 'Casa por casa', desc: 'A corda Lá inteira, da corda solta à 12ª casa e de volta: cada casa sobe meio tom.', casas: 12,
+    alvos: () => { const s = [...Array(13).keys()].map(f => alvoNota(1, f, 4)); return [...s, ...s.slice(0, -1).reverse()]; } },
+  escala('Dó', 48, 0), escala('Sol', 43, 1), escala('Ré', 50, 2), escala('Lá', 45, 3), escala('Mi', 40, 4), escala('Fá', 41, -1),
+  escala('Lá', 45, 0, true), escala('Mi', 40, 1, true), escala('Ré', 50, -1, true),
   { id: 'sustenidos', nome: 'Notas com sustenido', desc: 'As notas entre as naturais, na 1ª posição.', alvos: () => sortear(posicao1([0, 1, 2, 3, 4, 5], pc => !natural(pc)).map(a => alvoNota(a.corda, a.casa, 4)), 16) },
+  { id: 'bemois', nome: 'Notas com bemol', desc: 'As mesmas notas do meio, com o nome em bemol: Ré♭ é Dó♯, Mi♭ é Ré♯...', alvos: () => sortear(posicao1([0, 1, 2, 3, 4, 5], pc => !natural(pc)).map(a => alvoNota(a.corda, a.casa, -4)), 16) },
+  { id: 'unissonos', nome: 'Mesma nota, outro lugar', desc: 'A 5ª casa de cada corda é a próxima corda solta (na corda Sol, a 4ª). É assim que se afina de ouvido.',
+    alvos: () => [0, 1, 2, 3, 4].flatMap(c => [alvoNota(c, c === 3 ? 4 : 5), alvoNota(c + 1, 0)]) },
+  { id: 'arpejos', nome: 'Arpejos', desc: 'As notas dos acordes C, Am, G, Em e D, uma corda de cada vez. Prepara a mão para o dedilhado.', alvos: () => ['C', 'Am', 'G', 'Em', 'D'].flatMap(arpejo) },
+  { id: 'meio', nome: 'Meio do braço', desc: 'Notas naturais da 5ª à 9ª casa, nas seis cordas.', casas: 9, alvos: () => sortear(lugares([0, 1, 2, 3, 4, 5], 9, (pc, f) => f >= 5 && natural(pc)), 16) },
   { id: 'inteiro', nome: 'Braço inteiro', desc: 'Qualquer nota, em qualquer corda, até a 12ª casa.', casas: 12, alvos: () => sortear(lugares([0, 1, 2, 3, 4, 5], 12, () => true).map(a => alvoNota(a.corda, a.casa, 4)), 16) },
 ];
 const EX_ACORDES = [
+  { id: 'primeiros', nome: 'Primeiros acordes', desc: 'Em, Am, E, A e D: os mais fáceis, com dois ou três dedos.', alvos: () => sortear(acordes('Em Am E A D'), 10) },
+  { id: 'pares', nome: 'Trocas de dois em dois', desc: 'Em e Am, D e A, A e E, G e C: vai e volta entre dois acordes até a mão decorar o caminho.', alvos: () => acordes('Em Am Em Am D A D A A E A E G C G C') },
   { id: 'maiores', nome: 'Acordes maiores', desc: 'C, A, G, E, D e F (sem pestana).', alvos: () => sortear(acordes('C A G E D F'), 12) },
   { id: 'menores', nome: 'Acordes menores', desc: 'Am, Em, Dm e Bm (sem pestana).', alvos: () => sortear(acordes('Am Em Dm Bm'), 12) },
   { id: 'setima', nome: 'Acordes com sétima', desc: 'A7, B7, C7, D7, E7 e G7.', alvos: () => sortear(acordes('A7 B7 C7 D7 E7 G7'), 12) },
   { id: 'trocaC', nome: 'Trocas em Dó', desc: 'C, Am, F, Dm e G7, na ordem em que aparecem nas músicas.', alvos: () => acordes('C Am F G7 C F G7 C Am Dm G7 C') },
   { id: 'trocaG', nome: 'Trocas em Sol', desc: 'G, Em, C, Am e D7.', alvos: () => acordes('G Em C D7 G C D7 G Em Am D7 G') },
   { id: 'trocaD', nome: 'Trocas em Ré', desc: 'D, Bm, G, Em e A7.', alvos: () => acordes('D Bm G A7 D G A7 D Bm Em A7 D') },
+  { id: 'trocaA', nome: 'Trocas em Lá', desc: 'A, D, E7 e Bm.', alvos: () => acordes('A D E7 A Bm E7 A D A E7 A') },
+  { id: 'trocaE', nome: 'Trocas em Mi', desc: 'E, A, B7 e C♯m (com pestana).', alvos: () => [...acordes('E A B7 E A E B7'), alvoAcorde('C#m', false), ...acordes('A B7 E')] },
+  { id: 'trocaAm', nome: 'Trocas em Lá menor', desc: 'Am, Dm, E7, C, G e F.', alvos: () => acordes('Am Dm E7 Am C G F E7 Am') },
+  { id: 'trocaF', nome: 'Trocas em Fá', desc: 'F, Dm, C7, B♭ e Gm (B♭ e Gm com pestana).', alvos: () => [...acordes('F Dm C7 F'), alvoAcorde('Bb', false), ...acordes('C7 F Dm'), alvoAcorde('Gm', false), ...acordes('C7 F')] },
   { id: 'pestanas', nome: 'Pestanas', desc: 'F, Bm, B♭, F♯m, B, Cm, Gm e C♯m, com o indicador deitado.', alvos: () => sortear('F Bm Bb F#m B Cm Gm C#m'.split(' ').map(c => alvoAcorde(c, false)), 12) },
 ];
 const EXERCICIOS = [...EX_NOTAS, ...EX_ACORDES];
@@ -329,6 +348,7 @@ function terminarTreino() {
   $('tVoltarEx').addEventListener('click', pararTreino);
   $('tAtivo').hidden = true; $('tRelatorio').hidden = false; $('tInicio').hidden = true; $('tOpcoes').hidden = false;
   renderTreino();
+  if (typeof aoTerminarTreino === 'function') aoTerminarTreino(T.ex, R.length === T.alvos.length ? estrelas : 0);   // lição da trilha (aprender.js)
   if (innerWidth <= 860) $('tRelatorio').scrollIntoView();
 }
 
@@ -385,7 +405,7 @@ function pararAfinador() {
 }
 
 // ---------- Abas ----------
-const PAINEIS = { '#hinos': 'painelHinos', '#cifra': 'painelCifra', '#braco': 'painelBraco', '#afinador': 'painelAfinador' };
+const PAINEIS = { '#hinos': 'painelHinos', '#aprender': 'painelAprender', '#cifra': 'painelCifra', '#braco': 'painelBraco', '#afinador': 'painelAfinador' };
 function rota() {
   const aba = PAINEIS[location.hash] ? location.hash : '#hinos';
   if (!$('jogo').hidden) sair();               // o botão voltar do celular sai do jogo
@@ -395,6 +415,7 @@ function rota() {
   if (aba === '#hinos' || aba === '#cifra') { $(PAINEIS[aba]).prepend($('ajustes')); renderMenu(); }
   if (aba === '#cifra') renderCifra();
   if (aba === '#braco') renderTreino();
+  if (aba === '#aprender') renderAprender();
 }
 addEventListener('hashchange', rota);
 rota();

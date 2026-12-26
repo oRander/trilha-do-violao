@@ -38,10 +38,21 @@ No índice, escolha **Avulsos** para tocar 150 hinos que não estão no hinário
 
 Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as linhas de acordes contam; a letra é ignorada. Você escolhe as batidas por minuto, o capotraste, o compasso (4/4, 3/4, 2/4 ou 6/8) e quanto dura cada acorde. Acordes complexos viram o maior, menor ou com sétima mais próximo.
 
+## Aprender do zero
+
+Uma trilha de 19 lições para quem nunca estudou as notas do violão, em quatro partes:
+
+- **Primeiros passos:** as seis cordas, as sete notas e as cifras (A = Lá, B = Si...)
+- **As notas no braço:** casas, tom e semitom, sustenido e bemol, as notas nas cordas graves e agudas, a escala de Dó, a corda inteira casa por casa e a mesma nota em dois lugares
+- **Primeiros acordes:** como ler o desenho do acorde, os acordes mais fáceis, as trocas e os acordes com sétima
+- **Hora de tocar:** o caminho para tocar o primeiro hino
+
+Cada lição tem uma explicação curta, o desenho do braço e botões para ouvir. No fim vem a prática: um quiz ali mesmo (acerte 75% para concluir) ou um exercício do Treino do braço (2 estrelas para concluir). O progresso fica salvo no aparelho.
+
 ## Treino do braço
 
-- **Notas:** cordas soltas, agudas e graves, escalas maiores de Dó, Sol, Ré, Lá e Mi, notas com sustenido e o braço inteiro até a 12ª casa
-- **Acordes:** maiores, menores, com sétima, trocas em Dó, Sol e Ré, e pestanas
+- **Notas:** cordas soltas, agudas e graves, notas naturais, a corda Lá casa por casa, escalas maiores de Dó, Sol, Ré, Lá, Mi e Fá, escalas menores de Lá, Mi e Ré, notas com sustenido e com bemol, a mesma nota em outro lugar (uníssonos), arpejos dos acordes, o meio do braço e o braço inteiro até a 12ª casa
+- **Acordes:** primeiros acordes, trocas de dois em dois, maiores, menores, com sétima, trocas em Dó, Sol, Ré, Lá, Mi, Lá menor e Fá, e pestanas
 - Responda pelo microfone ou tocando no braço desenhado, com a opção de esconder o lugar
 - O relatório no final mostra o que você errou e onde demorou mais
 
