@@ -94,7 +94,7 @@ function renderMenu() {
   $('estilos').className = 'segmentos ' + (cifra ? 'dois' : 'tres');
   $('cVoz').hidden = !mel; $('cBatida').hidden = est !== 'acordes'; $('cHarmonia').hidden = mel; $('cCapo').hidden = mel || abaCifra();
   document.querySelectorAll('#listas .inst').forEach(b => b.classList.toggle('ativo', b.dataset.lista === op.lista));
-  $('notaAvulsos').hidden = op.lista !== 'avulsos';
+  $('notaAvulsos').hidden = $('letrasAvulsos').hidden = op.lista !== 'avulsos';
   $('voz').value = op.voz; $('batida').value = op.batida; $('harmonia').value = op.harmonia; $('capo').value = op.capo;
   $('harmonia').options[0].textContent = cifra ? 'Simples: F e Bm sem pestana' : 'Simples: menos trocas, F e Bm sem pestana';
   $('harmonia').options[1].textContent = cifra ? 'Completa: F e Bm com pestana' : 'Completa';
@@ -458,7 +458,7 @@ function prepararCifra(base, c) {
   const trechos = [];
   blocos.forEach((b, i) => { if (b.secao && b.secao !== blocos[i - 1]?.secao) trechos.push({ t: b.t, txt: b.secao }); });
   // letra colada junto com a cifra: a linha entra com os acordes escritos em cima dela
-  const letra = blocos.filter(b => b.letra).map(b => ({ t: b.t, silabas: [{ t: null, txt: b.letra, fim: true }] }));
+  const letra = base.mus.avulso ? versosDoAvulso(base.mus.avulso, blocos, tFim) : blocos.filter(b => b.letra).map(b => ({ t: b.t, silabas: [{ t: null, txt: b.letra, fim: true }] }));
   return { ...base, letra, capo: A.capo, blocos, tpm, tpm100, tempo, tFim, pausas: [], L: nom, intro: false, notas, eventos, barras: medidas.map(m => m.t), trechos, sub: null, nEst: 1 };
 }
 
@@ -891,6 +891,10 @@ function fimDaMedida(valer) {
 }
 $('bZerarAtraso').addEventListener('click', () => { op.atraso = 0; atrasoMedido = 0; salvarOpcoes(); textoAtraso(); });
 textoAtraso();
+
+$('bLetras').addEventListener('click', () => $('arqLetras').click());
+$('arqLetras').addEventListener('change', async () => { const [f] = $('arqLetras').files; if (f) await carregarLetras(f); $('arqLetras').value = ''; });
+textoLetras();
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && J && !J.pausado && !J.fim) alternarPausa(); });
 

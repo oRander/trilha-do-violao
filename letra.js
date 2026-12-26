@@ -60,3 +60,44 @@ function desenharLetra(ctx, g, W, H) {
   ctx.textAlign = 'center';
 }
 const ALTURA_LETRA = 57;
+
+// ---------- Letras dos avulsos ----------
+// Não ficam no site: a pessoa carrega um arquivo dela, e ele fica só neste aparelho.
+// Formato: { tipo: 'letras-avulsos', letras: { número: [[posição do acorde, [linhas]], ...] } }
+const letrasAvulsos = () => loja.ler('letras', null);
+function versosDoAvulso(a, blocos, tFim) {
+  const L = letrasAvulsos()?.[a.num] || [], out = [];
+  L.forEach(([i, linhas], k) => {
+    const ini = blocos[i]?.t, fim = blocos[L[k + 1]?.[0]]?.t ?? tFim;
+    if (ini === undefined) return;
+    // linha comprida vira pedaços parecidos, sem cortar palavra
+    const partes = linhas.flatMap(l => {
+      const alvo = l.length / Math.ceil(l.length / 42), out = [''];
+      for (const p of l.split(' ')) {
+        const u = out[out.length - 1];
+        if (u && u.length + p.length / 2 > alvo) out.push(p); else out[out.length - 1] = u ? u + ' ' + p : p;
+      }
+      return out;
+    });
+    const total = partes.reduce((n, p) => n + p.length, 0);
+    let t = ini;
+    for (const p of partes) { out.push({ t, silabas: [{ t: null, txt: p, fim: true }] }); t += (fim - ini) * p.length / total; }
+  });
+  return out;
+}
+function textoLetras() {
+  const n = Object.keys(letrasAvulsos() || {}).length;
+  document.getElementById('letrasTxt').textContent = n ? `Letra carregada em ${n} hinos, só neste aparelho.` : '';
+  document.getElementById('bLetras').textContent = n ? 'Trocar o arquivo de letras' : 'Carregar as letras';
+}
+async function carregarLetras(arquivo) {
+  const aviso = document.getElementById('letrasTxt');
+  try {
+    const d = JSON.parse(await arquivo.text());
+    const certo = d.tipo === 'letras-avulsos' && Object.values(d.letras).every(l => Array.isArray(l) && l.every(([i, x]) => Number.isInteger(i) && x.every(y => typeof y === 'string')));
+    if (!certo) throw new Error('formato');
+    loja.gravar('letras', d.letras);
+    if (!letrasAvulsos()) throw new Error('sem espaço');
+    textoLetras();
+  } catch (err) { console.warn(err); aviso.textContent = 'Este arquivo não é o das letras dos avulsos.'; }
+}

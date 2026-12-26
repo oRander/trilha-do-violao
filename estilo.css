@@ -416,3 +416,4 @@ select { text-overflow: ellipsis; }
 .dificil:empty { display: none; }
 .atraso .secundario { padding: 16px 10px; touch-action: manipulation; }
 .atraso .secundario.soando { background: var(--verde); color: var(--papel); }
+#letrasAvulsos { margin: 0 0 12px; }

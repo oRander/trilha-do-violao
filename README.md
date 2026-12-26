@@ -38,6 +38,8 @@ As partituras não têm cifra. O jogo calcula os acordes pelas quatro vozes: em 
 
 No índice, escolha **Avulsos** para tocar 150 hinos que não estão no hinário, nos modos acordes e dedilhado. Eles não têm partitura: só os títulos e a sequência de acordes ficam no site, sem a letra. Em parte deles, o andamento, o compasso e a duração dos acordes foram medidos no som de gravações; nos outros, são estimados. Você ajusta as batidas por minuto e o compasso de cada hino na tela dos acordes.
 
+A letra dos avulsos não fica no site. Quem tem o arquivo de letras pode carregá-lo em **Carregar as letras**: ele fica só no aparelho, e a letra aparece embaixo das cordas.
+
 ## Tocar pela cifra
 
 Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as linhas de acordes contam; a letra é ignorada. Você escolhe as batidas por minuto, o capotraste, o compasso (4/4, 3/4, 2/4 ou 6/8) e quanto dura cada acorde. Acordes complexos viram o maior, menor ou com sétima mais próximo.
