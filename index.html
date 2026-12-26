@@ -91,6 +91,7 @@
 
       <section>
         <h2>Execução</h2>
+        <div class="caixas"><label><input type="checkbox" id="optLetra"> Mostrar a letra embaixo das cordas</label></div>
         <label class="campo"><span>Velocidade <output id="velTxt">100%</output></span>
           <input type="range" id="vel" min="50" max="100" step="5">
         </label>
@@ -134,7 +135,7 @@
         <button class="inst" data-lista="avulsos"><b>Avulsos</b><small>150 hinos, só acordes</small></button>
       </div>
       <p class="resumo"><span data-resumo></span> <button class="link" data-ir-opcoes>Mudar opções</button></p>
-      <p class="nota" id="notaAvulsos" hidden>Os avulsos têm só os acordes, para bater ou dedilhar. A duração de cada um é estimada: ajuste as batidas por minuto na tela dos acordes.</p>
+      <p class="nota" id="notaAvulsos" hidden>Os avulsos têm só os acordes, para bater ou dedilhar. O ritmo foi medido em gravações ou estimado, e você pode ajustar na tela dos acordes.</p>
       <ol id="lista" class="lista"></ol>
     </section>
   </main>
@@ -326,6 +327,7 @@
         <label class="campo so-avulso"><span>Batidas por minuto</span><input type="number" id="pvBpm" min="30" max="240" inputmode="numeric"></label>
         <label class="campo so-avulso"><span>Compasso</span><select id="pvCompasso"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option></select></label>
       </div>
+      <p class="pv-dica so-avulso" id="pvRitmo"></p>
       <p class="pv-dica">Toque num desenho para ouvir.</p>
       <div id="pvAcordes" class="pv-acordes"></div>
       <div class="pv-botoes">
@@ -403,6 +405,7 @@
 <script src="hinario5.js"></script>
 <script src="avulsos.js"></script>
 <script src="leitor.js"></script>
+<script src="letra.js"></script>
 <script src="harmonia.js"></script>
 <script src="som.js"></script>
 <script src="jogo.js"></script>

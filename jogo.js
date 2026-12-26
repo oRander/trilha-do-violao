@@ -35,8 +35,8 @@ const hinos = HINARIO5.map(([t, numero, titulo, compassos, figura, min, max]) =>
   num: t === 'c' ? `C${numero}` : String(numero), rotulo: t === 'c' ? `Coro ${numero}` : `Hino ${numero}`,
 }));
 // ---------- Hinos avulsos ----------
-const avulsos = AVULSOS.map(([numero, titulo, capo, texto]) => ({ key: `a${numero}`, num: String(numero), titulo, rotulo: `Avulso ${numero}`, capo, texto }));
-const ajusteAvulso = a => ({ bpm: 70, compasso: '4/4', ...loja.ler('avulsos', {})[a.key] });
+const avulsos = AVULSOS.map(([numero, titulo, capo, texto, bpm, compasso]) => ({ key: `a${numero}`, num: String(numero), titulo, rotulo: `Avulso ${numero}`, capo, texto, bpm, compasso }));
+const ajusteAvulso = a => ({ bpm: a.bpm || 70, compasso: a.compasso || '4/4', ...loja.ler('avulsos', {})[a.key] });
 function cifraDoAvulso(a) {
   const acordes = a.texto.split('\n').flatMap(l => {
     const [secao, seq] = l.split(': ');
@@ -70,7 +70,7 @@ async function buscarPartitura(h) {
 // ---------- Opções ----------
 const op = Object.assign({
   estilo: 'melodia', voz: 0, batida: 'acorde', harmonia: 'simples', capo: 'auto', modo: 'teclado', vel: 100,
-  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8, lista: 'hinario', atraso: 0,
+  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8, lista: 'hinario', atraso: 0, letra: true,
 }, loja.ler('opcoes', {}));
 const salvarOpcoes = () => loja.gravar('opcoes', op);
 mudarVolumeOrgao(op.volume);
@@ -111,7 +111,7 @@ function renderMenu() {
   $('txtAcomp').textContent = mel ? 'Acompanha com as outras vozes' : cifra ? 'Sustenta os acordes' : 'Acompanha com as quatro vozes';
   $('vel').value = op.vel; $('velTxt').textContent = op.vel + '%';
   $('estrofes').value = op.estrofes; $('pausaEstrofe').value = op.pausaEstrofe;
-  $('optIntro').checked = op.intro; $('optAcomp').checked = op.acomp; $('optMelodia').checked = op.melodia;
+  $('optIntro').checked = op.intro; $('optAcomp').checked = op.acomp; $('optMelodia').checked = op.melodia; $('optLetra').checked = op.letra;
   $('volume').value = op.volume;
   const resumo = [ESTILOS[est], mel ? VOZES[op.voz].toLowerCase() : 'harmonia ' + op.harmonia, { mic: 'com microfone', teclado: 'sem microfone', ouvir: 'só ouvir' }[op.modo], op.vel + '%'].join(' · ');
   document.querySelectorAll('[data-resumo]').forEach(e => { e.textContent = resumo + '.'; });
@@ -132,7 +132,7 @@ document.querySelectorAll('.modo[data-modo]').forEach(b => b.addEventListener('c
   op.modo = b.dataset.modo; salvarOpcoes(); if (op.modo !== 'mic') pararTesteMic(); renderMenu();
 }));
 $('vel').addEventListener('input', () => { op.vel = Number($('vel').value); salvarOpcoes(); renderMenu(); });
-for (const [id, k] of [['optIntro', 'intro'], ['optAcomp', 'acomp'], ['optMelodia', 'melodia']])
+for (const [id, k] of [['optIntro', 'intro'], ['optAcomp', 'acomp'], ['optMelodia', 'melodia'], ['optLetra', 'letra']])
   $(id).addEventListener('change', () => { op[k] = $(id).checked; salvarOpcoes(); });
 $('volume').addEventListener('input', () => { op.volume = Number($('volume').value); mudarVolumeOrgao(op.volume); salvarOpcoes(); });
 document.querySelectorAll('[data-ir-opcoes]').forEach(b => b.addEventListener('click', () => $('ajustes').scrollIntoView({ behavior: 'smooth' })));
@@ -313,7 +313,7 @@ function acordesDaMusica(mus) {
   }
   if (mus.cifra) {
     const capo = mus.cifra.capo;
-    return { capo, blocos: mus.cifra.acordes.map(a => ({ forma: formaDe(a.raiz, a.tipo, facil), nome: a.nome, secao: a.secao })) };
+    return { capo, blocos: mus.cifra.acordes.map(a => ({ forma: formaDe(a.raiz, a.tipo, facil), nome: a.nome, secao: a.secao, letra: a.letra })) };
   }
   const harm = harmoniaDo(mus, op.harmonia), fixo = loja.ler('capos', {})[mus.h.key] ?? op.capo;
   const acordes = comTrocas(mus, harm.acordes);
@@ -430,7 +430,8 @@ function prepararHino(base, h, part) {
   const nEst = seq.reduce((a, s) => Math.max(a, s.estrofe), 1);
   const trechos = part.estrofes > 1 ? [{ t: 0, txt: `${seq[0].estrofe}ª estrofe` }, ...pausas.map(p => ({ t: p.ini, txt: `${p.estrofe}ª estrofe` }))] : [];
   if (nEst > 1 && !pausas.length) seq.forEach((s, k) => { if (k && s.estrofe !== seq[k - 1].estrofe) trechos.push({ t: s.inicio, txt: `${s.estrofe}ª estrofe` }); });
-  return { ...base, tpm, tpm100, tempo, tFim: noJogo(tFim), pausas, L, intro, notas, eventos, barras: seq.map(s => noJogo(s.inicio)), trechos,
+  const letra = versosDaLetra(silabasDaPartitura(part).filter(s => s.t < tFim).map(s => ({ ...s, t: noJogo(s.t) })));
+  return { ...base, letra, tpm, tpm100, tempo, tFim: noJogo(tFim), pausas, L, intro, notas, eventos, barras: seq.map(s => noJogo(s.inicio)), trechos,
     sub: est === 'melodia' ? VOZES[voz] : null, nEst };
 }
 
@@ -442,6 +443,8 @@ function prepararCifra(base, c) {
   const meio = ts[0] === 3 && ts[1] === 4 ? nom : nom / 2;
   let tFim = 0;
   const blocos = A.blocos.map(b => { const t = tFim, dur = b.meios ? b.meios * meio : durA; tFim += dur; return { ...b, t, dur }; });
+  const sobra = Math.ceil(tFim / nom - 0.001) * nom - tFim;      // o último acorde completa o compasso
+  if (sobra > 1) { blocos[blocos.length - 1].dur += sobra; tFim += sobra; }
   const medidas = [];
   for (let t = 0; t < tFim - 1; t += nom) medidas.push({ t, fim: t + nom, ts, pos0: 0 });
   const notas = notasDosAcordes(blocos, medidas, base.est, A.capo, tpm100);
@@ -454,7 +457,9 @@ function prepararCifra(base, c) {
   eventos.sort((a, b) => a.g - b.g);
   const trechos = [];
   blocos.forEach((b, i) => { if (b.secao && b.secao !== blocos[i - 1]?.secao) trechos.push({ t: b.t, txt: b.secao }); });
-  return { ...base, capo: A.capo, blocos, tpm, tpm100, tempo, tFim, pausas: [], L: nom, intro: false, notas, eventos, barras: medidas.map(m => m.t), trechos, sub: null, nEst: 1 };
+  // letra colada junto com a cifra: a linha entra com os acordes escritos em cima dela
+  const letra = blocos.filter(b => b.letra).map(b => ({ t: b.t, silabas: [{ t: null, txt: b.letra, fim: true }] }));
+  return { ...base, letra, capo: A.capo, blocos, tpm, tpm100, tempo, tFim, pausas: [], L: nom, intro: false, notas, eventos, barras: medidas.map(m => m.t), trechos, sub: null, nEst: 1 };
 }
 
 // ---------- Tela dos acordes ----------
@@ -468,6 +473,7 @@ function mostrarPreparo() {
     const c = mus.cifra;
     $('pvTom').innerHTML = capoTxt[0].toUpperCase() + capoTxt.slice(1).replace('<strong>sem', '<strong>Sem') + (A.capo === c.capo ? ', com os acordes escritos na cifra.'
       : `. A cifra foi escrita ${c.capo ? `com capotraste na ${c.capo}ª casa` : 'sem capotraste'}; o som é o mesmo, só mudam os desenhos.`);
+    $('pvRitmo').textContent = mus.avulso.bpm ? 'Andamento e compasso medidos numa gravação. Mude se vocês cantam diferente.' : 'Ritmo estimado: ajuste as batidas e o compasso até ficar como você conhece.';
     $('pvBpm').value = c.bpm; $('pvCompasso').value = c.compasso;
   } else if (mus.h) {
     const tom = nomeTom(A.harm.tom, A.harm.menor), des = nomeTom(tomDosDesenhos(A.harm.tom, A.capo), A.harm.menor);
@@ -925,9 +931,11 @@ function geometria(W, H) {
   let larg = Math.min(W - 16, Math.max(520, W * 0.64), 1100);
   if (dosLados) larg = Math.min(larg, W - 320);
   const x0 = (W - larg) / 2, topo = comAcordes && !dosLados ? 190 : 0;
-  const yToque = H - Math.max(78, Math.min(124, H * 0.14));
+  const yToque = H - Math.max(78, Math.min(124, H * 0.14)) - (comLetra() ? ALTURA_LETRA - 6 : 0);
   return { larg, x0, faixa: larg / 6, yToque, topo, dosLados, comAcordes, pxSeg: Math.max(130, (yToque - topo - 20) / 1.8) };
 }
+
+const comLetra = () => op.letra && J?.letra?.length > 0;
 
 function avisar(l1, l2, grande = '') {
   $('aviso').innerHTML = (grande ? `<div class="grande">${grande}</div>` : '') + (l1 ? `<div class="linha1">${l1}</div>` : '') + (l2 ? `<div class="linha2">${l2}</div>` : '');
@@ -1070,6 +1078,7 @@ function desenhar(g) {
     ctx.fillStyle = '#e8dfcc'; ctx.fillRect(mx + mw * posNivel(mic.limiar) / 100, my - 2, 2, 8);
   }
 
+  if (comLetra()) desenharLetra(ctx, g, W, H);
   if (geo.comAcordes) desenharPainel(ctx, g, geo, W, H);
 
   // acerto e erro

@@ -96,7 +96,12 @@ function lerPartitura(texto) {
               ev.notas.push({ altura: som - chrom, som, tpc, liga: !!filho(n, 'Tie') });
             }
             ev.notas.sort((a, b) => a.altura - b.altura);
-            if (si === 0) for (const l of el.children) if (l.tagName === 'Lyrics') linhas = Math.max(linhas, Number(txtFilho(l, 'no') || 0) + 1);
+            if (si === 0) for (const l of el.children) if (l.tagName === 'Lyrics') {
+              const no = Number(txtFilho(l, 'no') || 0);
+              linhas = Math.max(linhas, no + 1);
+              const nos = [...(filho(l, 'text')?.childNodes || [])].map(x => x.nodeName === 'sym' ? '\u203f' : x.textContent).join('');   // ‿ = elisão
+              (ev.letra = ev.letra || [])[no] = { txt: nos.trim(), silaba: txtFilho(l, 'syllabic') || 'single' };
+            }
             md.eventos[si].push(ev);
             if (marcaIntro && el.tagName === 'Chord') { fimIntro = ev.tick + ev.dur; marcaIntro = false; }
             cursor += dur;

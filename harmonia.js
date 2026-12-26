@@ -246,7 +246,7 @@ function lerAcorde(txt) {
 // só as linhas de acordes; o que não for acorde (letra, tablatura) é ignorado
 function lerCifra(texto) {
   const acordes = [];
-  let secao = '', ignoradas = 0;
+  let secao = '', ignoradas = 0, linhaDe = null;       // linhaDe: 1º acorde da linha que ainda espera a letra
   for (const bruta of texto.split(/\r?\n/)) {
     let linha = bruta.replace(/\u00a0/g, ' ').trim();
     if (!linha) continue;
@@ -263,7 +263,12 @@ function lerCifra(texto) {
     linha = linha.replace(/\s*\(?\b(?:(\d)\s*[xX]|[xX]\s*(\d))\)?\s*$/, (_, a, b) => { vezes = Math.min(8, Number(a || b) || 1); return ''; });
     const pedacos = linha.split(/[\s|]+/).map(p => /^\([^()]+\)$/.test(p) ? p.slice(1, -1) : p).filter(p => p && !/^[-–—.,:%/()]+$/.test(p));
     const lidos = pedacos.map(lerAcorde);
-    if (!lidos.length || lidos.includes(null)) { ignoradas++; continue; }
+    if (!lidos.length || lidos.includes(null)) {
+      ignoradas++;
+      if (linhaDe !== null) { acordes[linhaDe].letra = linha; linhaDe = null; }
+      continue;
+    }
+    linhaDe = acordes.length;
     for (let v = 0; v < vezes; v++) for (const a of lidos) acordes.push({ ...a, secao });
   }
   return { acordes, ignoradas };

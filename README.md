@@ -20,6 +20,7 @@ Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próxim
 - **⌨️ Sem microfone:** teclas `S` `D` `F` `J` `K` `L` (da corda mais grave para a mais aguda) ou toque na pista. No modo acordes, `Espaço` ou toque em qualquer lugar da tela. O violão soa quando você acerta.
 - **🎧 Só ouvir:** o site toca o violão sozinho, com as notas descendo, para você conhecer a música antes. Também dá para usar "Ouvir antes" na tela dos acordes.
 - `Esc` pausa o jogo.
+- **Letra:** nos hinos do Hinário 5, a letra passa embaixo das cordas, com a sílaba da vez acesa. Ela vem da própria partitura e pode ser desligada nas opções.
 - **🔁 Repetir um trecho:** na pausa, escolha os compassos. Eles se repetem, começando devagar, e a velocidade sobe 10% cada vez que você acerta 90%.
 - No fim, o jogo mostra a troca de acordes (ou a nota) em que você mais errou, com um botão para treinar só aquela parte.
 - **Atraso do som:** com fone Bluetooth, use "Ajustar o atraso do som" nas opções e bata junto com os cliques.
@@ -35,7 +36,7 @@ As partituras não têm cifra. O jogo calcula os acordes pelas quatro vozes: em 
 
 ## Hinos avulsos
 
-No índice, escolha **Avulsos** para tocar 150 hinos que não estão no hinário, nos modos acordes e dedilhado. Eles não têm partitura: só os títulos e a sequência de acordes ficam no site, sem a letra. A duração de cada acorde é estimada, e você ajusta as batidas por minuto e o compasso de cada hino na tela dos acordes.
+No índice, escolha **Avulsos** para tocar 150 hinos que não estão no hinário, nos modos acordes e dedilhado. Eles não têm partitura: só os títulos e a sequência de acordes ficam no site, sem a letra. Em parte deles, o andamento, o compasso e a duração dos acordes foram medidos no som de gravações; nos outros, são estimados. Você ajusta as batidas por minuto e o compasso de cada hino na tela dos acordes.
 
 ## Tocar pela cifra
 
