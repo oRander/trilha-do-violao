@@ -40,14 +40,19 @@ Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as l
 
 ## Aprender do zero
 
-Uma trilha de 19 lições para quem nunca estudou as notas do violão, em quatro partes:
+Uma trilha de 20 lições para quem nunca estudou as notas do violão, em quatro partes:
 
 - **Primeiros passos:** as seis cordas, as sete notas e as cifras (A = Lá, B = Si...)
 - **As notas no braço:** casas, tom e semitom, sustenido e bemol, as notas nas cordas graves e agudas, a escala de Dó, a corda inteira casa por casa e a mesma nota em dois lugares
-- **Primeiros acordes:** como ler o desenho do acorde, os acordes mais fáceis, as trocas e os acordes com sétima
+- **Primeiros acordes:** como ler o desenho do acorde, os acordes mais fáceis, as trocas, os acordes com sétima e o campo harmônico
 - **Hora de tocar:** o caminho para tocar o primeiro hino
 
 Cada lição tem uma explicação curta, o desenho do braço e botões para ouvir. No fim vem a prática: um quiz ali mesmo (acerte 75% para concluir) ou um exercício do Treino do braço (2 estrelas para concluir). O progresso fica salvo no aparelho.
+
+## Acordes
+
+- **Dicionário:** os 36 acordes maiores, menores e com sétima, nas 12 notas. Cada um mostra as notas que o formam (tônica, terça, quinta, sétima) e mais de um desenho: o mais usado, a versão sem pestana quando existe e as pestanas nas formas de Mi e de Lá. Toque num desenho para ouvir, de uma vez ou corda por corda
+- **Campo harmônico:** os acordes de qualquer tom maior ou menor (I, ii, iii, IV, V, V7, vi), com os desenhos, e três sequências para ouvir, como I – IV – V7 – I
 
 ## Treino do braço
 
@@ -56,13 +61,15 @@ Cada lição tem uma explicação curta, o desenho do braço e botões para ouvi
 - Responda pelo microfone ou tocando no braço desenhado, com a opção de esconder o lugar
 - O relatório no final mostra o que você errou e onde demorou mais
 
-## Afinador
+## Afinador e metrônomo
 
-Descobre sozinho qual corda você tocou, diz se deve apertar ou afrouxar e toca o som certo de cada uma.
+O afinador descobre sozinho qual corda você tocou, diz se deve apertar ou afrouxar e toca o som certo de cada uma.
+
+O metrônomo vai de 30 a 240 batidas por minuto, com acento no 1º tempo (2, 3, 4 ou 6 tempos) e um botão para bater o andamento com o dedo.
 
 ## Outros recursos
 
-- Os 480 hinos e 6 coros do Hinário 5, com busca por número ou nome
+- Os 480 hinos e 6 coros do Hinário 5, com busca por número ou nome e favoritos (toque na estrela ao lado do hino)
 - Velocidade de 50% a 100%, só a 1ª estrofe ou o hino inteiro, com pausa entre as estrofes
 - Pontos, combo com multiplicador (até ×4), estrelas e recorde por hino
 - Som de violão feito na hora (Karplus-Strong), sem arquivos de áudio

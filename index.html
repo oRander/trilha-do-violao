@@ -20,7 +20,7 @@
     <p class="sobre">Hinário 5 · violão</p>
     <h1>Trilha do Violão</h1>
     <p class="lide">A melodia, os acordes ou o dedilhado descem pelas seis cordas, com a casa de cada nota. Toque na hora certa. O órgão faz a introdução e acompanha.</p>
-    <nav class="abas"><a href="#hinos">Hinos</a><a href="#aprender">Aprender</a><a href="#cifra">Cifra</a><a href="#braco">Treino do braço</a><a href="#afinador">Afinador</a></nav>
+    <nav class="abas"><a href="#hinos">Hinos</a><a href="#aprender">Aprender</a><a href="#acordes">Acordes</a><a href="#cifra">Cifra</a><a href="#braco">Treino do braço</a><a href="#afinador">Afinador e metrônomo</a></nav>
   </header>
 
   <main class="folha" id="painelHinos">
@@ -119,6 +119,7 @@
       <div class="indice-topo">
         <h2>Índice</h2>
         <input id="busca" type="search" placeholder="Número ou título" autocomplete="off" aria-label="Procurar hino">
+        <button id="soFav" class="fav-filtro" aria-pressed="false" title="Mostrar só os favoritos">★ <span>Favoritos</span></button>
       </div>
       <div id="listas" class="segmentos dois">
         <button class="inst" data-lista="hinario"><b>Hinário 5</b><small>480 hinos e 6 coros</small></button>
@@ -160,6 +161,44 @@
       <div id="aLicoes"></div>
     </aside>
     <section class="palco aprender" id="aLicao" aria-live="polite"></section>
+  </main>
+
+  <main class="folha" id="painelAcordes" hidden>
+    <aside class="ajustes">
+      <section>
+        <h2>Tipo de acorde</h2>
+        <div id="dcTipos" class="segmentos tres"></div>
+      </section>
+      <section>
+        <h2>Nota do acorde</h2>
+        <div id="dcRaizes" class="dc-raizes"></div>
+        <p class="nota">Toque numa nota para ver e ouvir o acorde.</p>
+      </section>
+    </aside>
+    <section class="palco dc">
+      <p class="sobre">Dicionário de acordes</p>
+      <h2 class="dc-nome"><span id="dcNome"></span> <small id="dcExtenso"></small></h2>
+      <div class="dc-notas" id="dcNotas"></div>
+      <div class="linha-botoes">
+        <button id="dcOuvir" class="principal">Ouvir a batida</button>
+        <button id="dcArpejo" class="link">Ouvir corda por corda</button>
+        <button id="dcUsarTom" class="link">Ver o campo harmônico deste tom</button>
+      </div>
+      <p class="nota">O número no ponto é o dedo da mão esquerda: 1 indicador, 2 médio, 3 anelar, 4 mínimo. × é corda que não toca; ○ é corda solta. Toque num desenho para ouvir.</p>
+      <div id="dcDesenhos" class="pv-acordes dc-desenhos"></div>
+
+      <div id="dcCampoSec" class="dc-campo">
+        <p class="sobre">Campo harmônico</p>
+        <p class="texto">Os acordes que combinam num tom. Quase todo hino e quase toda música usa só estes. O I (ou i) é a casa; o V7 puxa de volta para ela.</p>
+        <div class="campos4 dc-escolha">
+          <label class="campo"><span>Tom</span><select id="dcTom"></select></label>
+          <label class="campo"><span>Modo</span><select id="dcModo"><option value="maior">Maior</option><option value="menor">Menor</option></select></label>
+        </div>
+        <div id="dcCampo" class="pv-acordes"></div>
+        <h2 class="dc-sub">Ouça uma sequência</h2>
+        <div id="dcSequencias" class="dc-seqs"></div>
+      </div>
+    </section>
   </main>
 
   <main class="folha" id="painelBraco" hidden>
@@ -228,6 +267,20 @@
       <div class="escala"><span>baixa</span><span>no lugar</span><span>alta</span></div>
       <p class="t-leitura" id="aLeitura" aria-live="polite">Ligue o microfone para começar.</p>
       <button id="aLigar" class="principal">Ligar o afinador</button>
+    </section>
+    <section class="palco afina metro">
+      <h2>Metrônomo</h2>
+      <p class="texto">Estude devagar, com o clique, e suba o andamento aos poucos. O primeiro tempo do compasso soa mais agudo.</p>
+      <div class="m-bpm"><button class="secundario" data-bpm="-5" aria-label="Menos 5">−5</button><b id="mBpmTxt">80</b><button class="secundario" data-bpm="5" aria-label="Mais 5">+5</button></div>
+      <p class="m-nome"><span id="mNome"></span> · batidas por minuto</p>
+      <input type="range" id="mBpm" min="30" max="240" step="1" aria-label="Batidas por minuto">
+      <div class="m-luzes" id="mLuzes"></div>
+      <div class="campos4 m-op">
+        <label class="campo"><span>Compasso</span>
+          <select id="mTempos"><option value="1">Sem acento</option><option value="2">2 tempos</option><option value="3">3 tempos</option><option value="4">4 tempos</option><option value="6">6 tempos</option></select></label>
+        <button id="mBater" class="secundario">Bater o andamento</button>
+      </div>
+      <button id="mLigar" class="principal">Ligar o metrônomo</button>
     </section>
   </main>
 
@@ -311,6 +364,7 @@
 <script src="som.js"></script>
 <script src="jogo.js"></script>
 <script src="aprender.js"></script>
+<script src="acordes.js"></script>
 <script src="treino.js"></script>
 </body>
 </html>

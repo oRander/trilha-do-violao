@@ -149,21 +149,35 @@ function renderLista() {
   const q = semAcento($('busca').value.trim());
   const recordes = loja.ler('recordes', {});
   const avulso = op.lista === 'avulsos';
-  const achados = (avulso ? avulsos : hinos).filter(h => !q || semAcento(`${h.num} ${h.titulo} ${h.rotulo}`).includes(q));
+  const favs = loja.ler('favoritos', {}), soFav = $('soFav').getAttribute('aria-pressed') === 'true';
+  const achados = (avulso ? avulsos : hinos).filter(h => (!soFav || favs[h.key]) && (!q || semAcento(`${h.num} ${h.titulo} ${h.rotulo}`).includes(q)));
   achados.sort((a, b) => (b.num.toLowerCase() === q) - (a.num.toLowerCase() === q));      // número exato primeiro
   $('lista').innerHTML = achados.length ? achados.map(h => {
     const r = recordes[chaveRecorde(h.key, avulso)];
     return `<li tabindex="0" data-key="${h.key}"><span class="num">${h.num}</span>
       <span class="tit">${h.titulo}</span><span class="pontilhado"></span>
-      <span class="meta">${avulso ? '' : h.compassos.join(' · ')}${r ? `<span class="est">${estrelasTxt(r.estrelas)}</span>` : ''}</span></li>`;
-  }).join('') : '<li class="vazio">Nenhum hino encontrado.</li>';
+      <span class="meta">${avulso ? '' : h.compassos.join(' · ')}${r ? `<span class="est">${estrelasTxt(r.estrelas)}</span>` : ''}</span>
+      <button class="fav${favs[h.key] ? ' sim' : ''}" data-fav="${h.key}" aria-label="${favs[h.key] ? 'Tirar dos favoritos' : 'Pôr nos favoritos'}" title="Favorito">${favs[h.key] ? '★' : '☆'}</button></li>`;
+  }).join('') : `<li class="vazio">${soFav && !q ? 'Nenhum favorito ainda. Toque na estrela ao lado de um hino para guardá-lo aqui.' : 'Nenhum hino encontrado.'}</li>`;
+  const n = Object.keys(favs).filter(k => avulso ? k[0] === 'a' : k[0] !== 'a').length;
+  $('soFav').querySelector('span').textContent = n ? `Favoritos (${n})` : 'Favoritos';
 }
 $('busca').addEventListener('input', () => { renderLista(); $('lista').scrollTop = 0; });
-$('lista').addEventListener('click', e => { const li = e.target.closest('[data-key]'); if (!li) return;
+$('soFav').addEventListener('click', () => {
+  $('soFav').setAttribute('aria-pressed', String($('soFav').getAttribute('aria-pressed') !== 'true')); renderLista(); $('lista').scrollTop = 0;
+});
+$('lista').addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]');
+  if (f) {
+    const favs = loja.ler('favoritos', {});
+    if (favs[f.dataset.fav]) delete favs[f.dataset.fav]; else favs[f.dataset.fav] = true;
+    loja.gravar('favoritos', favs); renderLista(); return;
+  }
+  const li = e.target.closest('[data-key]'); if (!li) return;
   const avulso = avulsos.find(a => a.key === li.dataset.key);
   jogar(avulso ? { avulso, cifra: cifraDoAvulso(avulso) } : { h: hinos.find(h => h.key === li.dataset.key) });
 });
-$('lista').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.closest('[data-key]')?.click(); });
+$('lista').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.target.closest('[data-fav]')) e.target.closest('[data-key]')?.click(); });
 
 // ---------- Tocar pela cifra ----------
 const EXEMPLO = {

@@ -65,6 +65,16 @@ const Q = {
   simbolo: () => ao([
     { p: 'Um <b>×</b> em cima de uma corda, no desenho do acorde, quer dizer…', certa: 'Essa corda não toca', erradas: ['Toque essa corda solta', 'Aperte com o dedo 1', 'Toque mais forte'], explica: '× = não toca. ○ (ou 0) = corda solta, sem apertar.' },
     { p: 'Um <b>○</b> em cima de uma corda, no desenho do acorde, quer dizer…', certa: 'Toque essa corda solta', erradas: ['Essa corda não toca', 'Aperte na casa 1', 'Abafe a corda'], explica: '○ = corda solta. × = não toca.' }]),
+  campoGrau: () => {
+    const t = ao([0, 7, 2, 9, 4, 5]), arm = armaduraMaior(t), G = [[0, 'M', 'I'], [2, 'm', 'ii'], [4, 'm', 'iii'], [5, 'M', 'IV'], [7, 'M', 'V'], [9, 'm', 'vi']];
+    const nomes = G.map(([g, tp]) => nomeRaiz(t + g, arm) + SUFIXO[tp]), k = Math.floor(Math.random() * 6), tomTxt = nomePorExtenso(nomeRaiz(t, arm)) + ' maior';
+    return { p: `No tom de <b>${tomTxt}</b>, qual é o acorde <b>${G[k][2]}</b>?`, certa: nomes[k], erradas: embaralhar(nomes.filter((_, i) => i !== k)).slice(0, 3),
+      explica: `Em ${tomTxt}: ${G.map((g, i) => `${g[2]} = ${nomes[i]}`).join(', ')}.` }; },
+  campoV7: () => {
+    const t = ao([0, 7, 2, 9, 4, 5]), arm = armaduraMaior(t), certa = nomeRaiz(t + 7, arm) + '7';
+    const erradas = [5, 2, 9, 4].map(g => nomeRaiz(t + g, arm) + '7').filter(x => x !== certa).slice(0, 3);
+    return { p: `Qual acorde com sétima puxa de volta para <b>${nomeRaiz(t, arm)}</b>?`, certa, erradas,
+      explica: `É o V7, cinco notas acima: ${certa} → ${nomeRaiz(t, arm)}. Por isso G7 vem antes do C e D7 antes do G.` }; },
   quantasAcorde: () => ({ p: 'Um acorde tem pelo menos quantas notas diferentes?', certa: '3', erradas: ['1', '2', '6'], explica: 'Um acorde junta três notas ou mais. Mesmo tocando seis cordas, algumas repetem a mesma nota.' }),
 };
 const nomeCordaTrilha = i => i === 0 ? 'Mi grave' : i === 5 ? 'Mi aguda' : NOMES_CORDAS[i];
@@ -185,12 +195,20 @@ const MODULOS = [
     { id: 'trocaG', titulo: 'Uma música inteira em Sol',
       texto: `<p>Os acordes <strong>G, Em, C, Am e D7</strong> tocam muitos hinos no tom de Sol. Este exercício troca entre eles na ordem em que costumam aparecer.</p>`,
       pratica: { ex: 'trocaG' } },
+    { id: 'campo', titulo: 'Os acordes de um tom',
+      texto: `<p>Cada tom tem uma "família" de acordes que combinam: o <strong>campo harmônico</strong>. Quase todo hino usa só eles. Os graus são contados a partir da nota do tom, com números romanos: maiúsculo é acorde maior, minúsculo é menor.</p>
+        <p>Em Dó maior: <strong>I = C, ii = Dm, iii = Em, IV = F, V = G, vi = Am</strong>. O <strong>V7 (G7)</strong> é o que mais puxa de volta para o I.</p>
+        <p>Na aba <strong>Acordes</strong> você vê o campo harmônico de qualquer tom, com os desenhos, e ouve sequências como I – IV – V7 – I.</p>`,
+      sons: () => ['C', 'F', 'G7', 'C'].map(ouvirAcorde).join(''),
+      figura: () => ({ casas: 4, acorde: 'G7' }),
+      legenda: 'Sol com sétima (G7), o V7 do tom de Dó.',
+      pratica: { quiz: ['campoGrau', 'campoV7', 'campoGrau', 'campoGrau', 'campoV7', 'campoGrau', 'campoGrau', 'campoV7'] } },
   ] },
   { nome: 'Hora de tocar', licoes: [
     { id: 'hino', titulo: 'Tocando um hino',
       texto: `<p>Você já sabe o suficiente para tocar. Na aba <strong>Hinos</strong>:</p>
         <p>1. Escolha <strong>Só ouvir</strong> para conhecer o hino com as notas descendo.<br>2. Depois toque a <strong>melodia</strong> com a velocidade em 50% e só a 1ª estrofe.<br>3. Quando ficar fácil, aumente a velocidade, ou tente os <strong>acordes</strong> e o <strong>dedilhado</strong>.</p>
-        <p>Volte ao <strong>Treino do braço</strong> sempre que quiser: lá há escalas, arpejos, pestanas e trocas em outros tons.</p>`,
+        <p>Use o <strong>metrônomo</strong> (na aba do afinador) para estudar as trocas devagar. Volte ao <strong>Treino do braço</strong> sempre que quiser: lá há escalas, arpejos, pestanas e trocas em outros tons.</p>`,
       pratica: { ir: '#hinos', rotulo: 'Ir para os hinos' } },
   ] },
 ];

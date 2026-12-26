@@ -405,17 +405,18 @@ function pararAfinador() {
 }
 
 // ---------- Abas ----------
-const PAINEIS = { '#hinos': 'painelHinos', '#aprender': 'painelAprender', '#cifra': 'painelCifra', '#braco': 'painelBraco', '#afinador': 'painelAfinador' };
+const PAINEIS = { '#hinos': 'painelHinos', '#aprender': 'painelAprender', '#acordes': 'painelAcordes', '#cifra': 'painelCifra', '#braco': 'painelBraco', '#afinador': 'painelAfinador' };
 function rota() {
   const aba = PAINEIS[location.hash] ? location.hash : '#hinos';
   if (!$('jogo').hidden) sair();               // o botão voltar do celular sai do jogo
   for (const [h, id] of Object.entries(PAINEIS)) $(id).hidden = h !== aba;
   document.querySelectorAll('.abas a').forEach(a => a.classList.toggle('ativa', a.getAttribute('href') === aba));
-  pararTesteMic(); pararTreino(); pararAfinador(); silenciar();
+  pararTesteMic(); pararTreino(); pararAfinador(); pararMetronomo(); silenciar();
   if (aba === '#hinos' || aba === '#cifra') { $(PAINEIS[aba]).prepend($('ajustes')); renderMenu(); }
   if (aba === '#cifra') renderCifra();
   if (aba === '#braco') renderTreino();
   if (aba === '#aprender') renderAprender();
+  if (aba === '#acordes') renderAcordes();
 }
 addEventListener('hashchange', rota);
 rota();
