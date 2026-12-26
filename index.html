@@ -7,6 +7,8 @@
 <meta name="description" content="Jogo de ritmo para violão com os hinos do Hinário 5: melodia, acordes e dedilhado.">
 <meta name="theme-color" content="#f3ede1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%232f5a45'/><g stroke='%23f3ede1' stroke-width='1.3'><path d='M7 5v22M10.6 5v22M14.2 5v22M17.8 5v22M21.4 5v22M25 5v22'/></g><circle cx='14.2' cy='16' r='3' fill='%23d9a441'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -78,6 +80,12 @@
           <button id="bTesteMic" class="link">Testar microfone</button>
           <span id="micLeitura">Use fone de ouvido, para o microfone ouvir só você.</span>
           <div id="micMedidor" class="medidor" hidden><i id="micNivel"></i><b id="micLimiar"></b></div>
+        </div>
+        <div class="teste-mic atraso">
+          <button id="bAtraso" class="link">Ajustar o atraso do som</button>
+          <span id="atrasoTxt" aria-live="polite"></span>
+          <button id="bZerarAtraso" class="link" hidden>Zerar</button>
+          <button id="bBater" class="secundario" hidden>Bata aqui junto com o clique</button>
         </div>
       </section>
 
@@ -334,8 +342,41 @@
       <h2 id="pTitulo">Continue quando quiser</h2>
       <button id="bContinuar" class="principal">Continuar</button>
       <button id="bRecomecar" class="secundario">Recomeçar</button>
+      <button id="bInteira" class="secundario" hidden>Tocar a música inteira</button>
+      <button id="bTrecho" class="secundario">Repetir um trecho</button>
+      <button id="bTrocar" class="secundario">Trocar este acorde</button>
       <button id="bVerAcordes" class="secundario">Ver os acordes</button>
       <button id="bSair" class="link">Escolher outra música</button>
+    </div>
+  </div>
+
+  <div id="trecho" class="cobertura" hidden>
+    <div class="cartao">
+      <h2>Repetir um trecho</h2>
+      <p class="texto">Os compassos se repetem, e a velocidade sobe quando você acerta.</p>
+      <div class="cartao-campos dois">
+        <label class="campo"><span>Do compasso</span><select id="tcDe"></select></label>
+        <label class="campo"><span>Até o compasso</span><select id="tcAte"></select></label>
+        <label class="campo largo"><span>Velocidade para começar</span><select id="tcVel"><option value="50">50%</option><option value="60">60%</option><option value="70">70%</option><option value="80">80%</option><option value="90">90%</option><option value="100">100%</option></select></label>
+      </div>
+      <button id="tcComecar" class="principal">Repetir</button>
+      <button id="tcVoltar" class="link">Voltar</button>
+    </div>
+  </div>
+
+  <div id="troca" class="cobertura" hidden>
+    <div class="cartao">
+      <h2>Trocar o acorde</h2>
+      <div class="tr-onde"><button id="trAntes" class="link" aria-label="Acorde anterior">‹</button><span id="trOnde"></span><button id="trDepois" class="link" aria-label="Próximo acorde">›</button></div>
+      <canvas id="trDesenho" aria-label="Ouvir o acorde"></canvas>
+      <div class="cartao-campos dois">
+        <label class="campo"><span>Acorde</span><select id="trRaiz"></select></label>
+        <label class="campo"><span>Tipo</span><select id="trTipo"><option value="M">Maior</option><option value="m">Menor</option><option value="7">Com sétima</option></select></label>
+      </div>
+      <button id="trAqui" class="principal">Só neste lugar</button>
+      <button id="trTodos" class="secundario"></button>
+      <button id="trDesfazer" class="link" hidden>Desfazer as trocas deste hino</button>
+      <button id="trVoltar" class="link">Voltar</button>
     </div>
   </div>
 
@@ -350,8 +391,10 @@
         <div><b id="rCombo"></b><small>maior combo</small></div>
       </div>
       <div id="rDetalhe" class="detalhe"></div>
+      <div id="rDificil" class="detalhe dificil"></div>
       <button id="bSuaVez" class="principal" hidden>Tocar agora</button>
       <button id="bDeNovo" class="principal">Jogar de novo</button>
+      <button id="bDificil" class="secundario" hidden>Treinar a parte mais difícil</button>
       <button id="bVoltar" class="link">Escolher outra música</button>
     </div>
   </div>
@@ -366,5 +409,6 @@
 <script src="aprender.js"></script>
 <script src="acordes.js"></script>
 <script src="treino.js"></script>
+<script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

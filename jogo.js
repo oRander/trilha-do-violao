@@ -70,10 +70,11 @@ async function buscarPartitura(h) {
 // ---------- Opções ----------
 const op = Object.assign({
   estilo: 'melodia', voz: 0, batida: 'acorde', harmonia: 'simples', capo: 'auto', modo: 'teclado', vel: 100,
-  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8, lista: 'hinario',
+  estrofes: '1', pausaEstrofe: '2', intro: true, acomp: true, melodia: false, volume: 0.8, lista: 'hinario', atraso: 0,
 }, loja.ler('opcoes', {}));
 const salvarOpcoes = () => loja.gravar('opcoes', op);
 mudarVolumeOrgao(op.volume);
+atrasoMedido = op.atraso / 1000;
 const abaCifra = () => location.hash === '#cifra';
 const soAcordes = () => abaCifra() || op.lista === 'avulsos';      // sem partitura, não há melodia
 const estiloDe = cifra => cifra && op.estilo === 'melodia' ? 'acordes' : op.estilo;
@@ -293,24 +294,32 @@ async function iniciar(modo = op.modo) {
 
 const harmoniaDo = (mus, nivel) => mus.harmonia[nivel] = mus.harmonia[nivel] || analisarHarmonia(mus.part, nivel);
 
+// acordes que a pessoa trocou: por música, a posição do acorde e o que deve soar ali ({ 12: [raiz, tipo] })
+const chaveTrocas = mus => mus.avulso ? mus.avulso.key : `${mus.h.key}|${op.harmonia}`;
+function comTrocas(mus, acordes) {
+  const t = loja.ler('trocas', {})[chaveTrocas(mus)] || {};
+  return acordes.map((a, idx) => t[idx] ? { ...a, raiz: t[idx][0], tipo: t[idx][1], trocado: true, idx } : { ...a, idx });
+}
+
 // os acordes da música, já com o desenho, o nome e o capotraste
 function acordesDaMusica(mus) {
   const facil = op.harmonia === 'simples';
   if (mus.avulso) {                       // o tom que soa é o da cifra; o capotraste muda os desenhos
-    const c = mus.cifra, soa = c.acordes.map(a => ({ ...a, raiz: mod12(a.raiz + c.capo) }));
+    const c = mus.cifra, soa = comTrocas(mus, c.acordes.map(a => ({ ...a, raiz: mod12(a.raiz + c.capo) })));
     const fixo = loja.ler('capos', {})[mus.avulso.key] ?? op.capo, auto = melhorCapo(soa, facil), capo = fixo === 'auto' ? auto : Number(fixo);
     const tom = tomDosAcordes(soa.map(a => ({ ...a, raiz: mod12(a.raiz - capo) })));
-    return { capo, auto, fixo, blocos: soa.map(a => ({ forma: formaDe(a.raiz - capo, a.tipo, facil), secao: a.secao, meios: a.meios,
-      nome: capo === c.capo ? a.nome : nomeAcorde(a.raiz - capo, a.tipo, tom) })) };
+    return { capo, auto, fixo, blocos: soa.map(a => ({ forma: formaDe(a.raiz - capo, a.tipo, facil), secao: a.secao, meios: a.meios, idx: a.idx, trocado: a.trocado,
+      nome: capo === c.capo && !a.trocado ? a.nome : nomeAcorde(a.raiz - capo, a.tipo, tom) })) };
   }
   if (mus.cifra) {
     const capo = mus.cifra.capo;
     return { capo, blocos: mus.cifra.acordes.map(a => ({ forma: formaDe(a.raiz, a.tipo, facil), nome: a.nome, secao: a.secao })) };
   }
   const harm = harmoniaDo(mus, op.harmonia), fixo = loja.ler('capos', {})[mus.h.key] ?? op.capo;
-  const auto = melhorCapo(harm.acordes, facil), capo = fixo === 'auto' ? auto : Number(fixo);
-  return { capo, auto, fixo, harm, blocos: harm.acordes.map(a => ({
-    t: a.t, dur: a.dur, forma: formaDe(a.raiz - capo, a.tipo, facil), nome: nomeAcorde(a.raiz - capo, a.tipo, tomDosDesenhos(a.tom, capo)),
+  const acordes = comTrocas(mus, harm.acordes);
+  const auto = melhorCapo(acordes, facil), capo = fixo === 'auto' ? auto : Number(fixo);
+  return { capo, auto, fixo, harm, blocos: acordes.map(a => ({
+    t: a.t, dur: a.dur, idx: a.idx, trocado: a.trocado, forma: formaDe(a.raiz - capo, a.tipo, facil), nome: nomeAcorde(a.raiz - capo, a.tipo, tomDosDesenhos(a.tom, capo)),
   })) };
 }
 
@@ -421,7 +430,7 @@ function prepararHino(base, h, part) {
   const nEst = seq.reduce((a, s) => Math.max(a, s.estrofe), 1);
   const trechos = part.estrofes > 1 ? [{ t: 0, txt: `${seq[0].estrofe}ª estrofe` }, ...pausas.map(p => ({ t: p.ini, txt: `${p.estrofe}ª estrofe` }))] : [];
   if (nEst > 1 && !pausas.length) seq.forEach((s, k) => { if (k && s.estrofe !== seq[k - 1].estrofe) trechos.push({ t: s.inicio, txt: `${s.estrofe}ª estrofe` }); });
-  return { ...base, tpm, tempo, tFim: noJogo(tFim), pausas, L, intro, notas, eventos, barras: seq.map(s => noJogo(s.inicio)), trechos,
+  return { ...base, tpm, tpm100, tempo, tFim: noJogo(tFim), pausas, L, intro, notas, eventos, barras: seq.map(s => noJogo(s.inicio)), trechos,
     sub: est === 'melodia' ? VOZES[voz] : null, nEst };
 }
 
@@ -445,7 +454,7 @@ function prepararCifra(base, c) {
   eventos.sort((a, b) => a.g - b.g);
   const trechos = [];
   blocos.forEach((b, i) => { if (b.secao && b.secao !== blocos[i - 1]?.secao) trechos.push({ t: b.t, txt: b.secao }); });
-  return { ...base, capo: A.capo, blocos, tpm, tempo, tFim, pausas: [], L: nom, intro: false, notas, eventos, barras: medidas.map(m => m.t), trechos, sub: null, nEst: 1 };
+  return { ...base, capo: A.capo, blocos, tpm, tpm100, tempo, tFim, pausas: [], L: nom, intro: false, notas, eventos, barras: medidas.map(m => m.t), trechos, sub: null, nEst: 1 };
 }
 
 // ---------- Tela dos acordes ----------
@@ -514,18 +523,27 @@ $('pvComecar').addEventListener('click', () => iniciar());
 $('pvOuvir').addEventListener('click', () => iniciar('ouvir'));
 $('pvVoltar').addEventListener('click', sair);
 
-function comecar() {
+function comecar(desde = null) {
   Object.assign(J, {
     gBase: -J.L, t0: audio.currentTime + 0.25, pausado: false, fim: false,
     pEvento: 0, pSom: 0, iPend: 0, pontos: 0, combo: 0, maxCombo: 0, cont: { perfeito: 0, bom: 0, erro: 0 },
     efeitos: [], aceso: [0, 0, 0, 0, 0, 0], toques: [], ouvido: null,
   });
-  for (const n of J.notas) n.estado = null;
+  J.parcial = desde !== null;
+  if (J.parcial) {                          // começa no meio: o que ficou para trás não conta
+    J.gBase = desde - J.tempo * 2;
+    J.pEvento = J.eventos.findIndex(e => e.g >= J.gBase); if (J.pEvento < 0) J.pEvento = J.eventos.length;
+  }
+  for (const n of J.notas) n.estado = J.parcial && n.t < desde - 1 ? 'tocada' : null;
+  if (J.parcial) J.pSom = J.iPend = Math.max(0, J.notas.findIndex(n => !n.estado));
   silenciar();
   document.activeElement?.blur();
-  $('pausa').hidden = $('resultado').hidden = $('preparo').hidden = true;
-  $('bVerAcordes').hidden = J.est === 'melodia';
-  $('hSub').textContent = [J.modo === 'ouvir' && 'Só ouvir', ESTILOS[J.est], J.sub, J.est !== 'melodia' && (J.capo ? `capo ${J.capo}ª` : 'sem capo'), op.vel < 100 && op.vel + '%', J.nEst > 1 && `${J.nEst} estrofes`].filter(Boolean).join(' · ');
+  $('pausa').hidden = $('resultado').hidden = $('preparo').hidden = $('trecho').hidden = $('troca').hidden = true;
+  $('bVerAcordes').hidden = J.est === 'melodia' || !!J.loop;
+  $('bTrocar').hidden = J.est === 'melodia' || !(musica.h || musica.avulso);
+  $('bTrecho').textContent = J.loop ? 'Mudar o trecho' : 'Repetir um trecho';
+  $('bInteira').hidden = !J.loop;
+  $('hSub').textContent = J.loop ? [`Compassos ${J.loop.i0 + 1} a ${J.loop.i1 + 1}`, J.loop.vel + '%', `${J.loop.n}ª vez`].join(' · ') : [J.modo === 'ouvir' && 'Só ouvir', ESTILOS[J.est], J.sub, J.est !== 'melodia' && (J.capo ? `capo ${J.capo}ª` : 'sem capo'), op.vel < 100 && op.vel + '%', J.nEst > 1 && `${J.nEst} estrofes`].filter(Boolean).join(' · ');
   // deixa prontas as cordas que vão soar, para não engasgar no meio
   if (J.modo !== 'mic') for (const m of new Set(J.notas.flatMap(n => n.midis || [n.m]))) if (m !== null) bufferCorda(m);
   J.t0 = audio.currentTime + 0.25;
@@ -676,6 +694,7 @@ addEventListener('keydown', e => {
   if ($('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!$('preparo').hidden) { if (e.key === 'Escape') sair(); return; }
   if (!$('resultado').hidden) { if (e.key === 'Escape') sair(); return; }
+  if (!$('trecho').hidden || !$('troca').hidden) { if (e.key === 'Escape') voltarAPausa(); return; }
   const batida = J?.est === 'acordes' && J.modo !== 'ouvir' && !J.pausado, i = TECLAS.indexOf(e.key.toLowerCase());
   if (i >= 0) { e.preventDefault(); apertar(i); }
   else if (e.key === ' ' && batida) { e.preventDefault(); apertar(null); }
@@ -713,6 +732,7 @@ function alternarPausa() {
 $('bPausa').addEventListener('click', alternarPausa);
 $('bContinuar').addEventListener('click', alternarPausa);
 $('bRecomecar').addEventListener('click', () => { if (J) comecar(); });
+$('bInteira').addEventListener('click', () => { if (J?.inteira) { J = J.inteira; comecar(); } });
 $('bDeNovo').addEventListener('click', () => { if (J) comecar(); });
 $('bSuaVez').addEventListener('click', () => iniciar(op.modo === 'ouvir' ? 'teclado' : op.modo));
 $('bVerAcordes').addEventListener('click', () => {     // volta à tela dos acordes; "Começar" recomeça
@@ -727,23 +747,164 @@ function sair() {
 }
 $('bSair').addEventListener('click', sair);
 $('bVoltar').addEventListener('click', sair);
+
+// ---------- Repetir um trecho ----------
+// Toca os compassos escolhidos em volta. Quem acerta 90% ganha 10% de velocidade; abaixo de 60%, volta 10%.
+function repetir(i0, i1, vel, n = 1, msg = 'Prepare-se') {
+  const F = J.inteira || J, ini = F.barras[i0], fim = F.barras[i1 + 1] ?? F.tFim;
+  const conta = Math.max(2, Math.round(((F.barras[i0 + 1] ?? F.tFim) - ini) / F.tempo)) * F.tempo, dentro = t => t >= ini - 1 && t < fim - 1;
+  const cliques = [];
+  for (let k = 0; k * F.tempo < conta - 1; k++) cliques.push({ g: ini - conta + k * F.tempo, clique: true, forte: k === 0 });
+  F.fim = true;
+  J = { ...F, inteira: F, loop: { i0, i1, vel, n, msg }, ini, tFim: fim, L: conta - ini, tpm: F.tpm100 * vel / 100, quadroId: 0,
+    notas: F.notas.filter(x => dentro(x.t)).map(x => ({ ...x, dur: Math.min(x.dur, fim - x.t) })),
+    eventos: [...cliques, ...F.eventos.filter(e => !e.clique && dentro(e.g)).map(e => ({ ...e, dur: Math.min(e.dur, fim - e.g) }))] };
+  comecar();
+}
+function outraVolta() {
+  const { i0, i1, vel, n } = J.loop, { perfeito, bom } = J.cont, c = (perfeito + bom) / (J.notas.length || 1);
+  if (J.modo === 'ouvir') { repetir(i0, i1, vel, n + 1, 'De novo'); return; }
+  const pct = Math.round(c * 100) + '%';
+  if (c >= 0.9 && vel >= 100) repetir(i0, i1, vel, n + 1, `${pct}: trecho dominado!`);
+  else if (c >= 0.9) repetir(i0, i1, Math.min(100, vel + 10), n + 1, `${pct}: um pouco mais rápido`);
+  else if (c < 0.6 && vel > 40) repetir(i0, i1, vel - 10, n + 1, `${pct}: mais devagar`);
+  else repetir(i0, i1, vel, n + 1, `${pct}: de novo`);
+}
+const compassoEm = (F, g) => { let i = 0; while (i + 1 < F.barras.length && F.barras[i + 1] <= g + 1) i++; return i; };
+function voltarAPausa() { $('trecho').hidden = $('troca').hidden = true; $('pausa').hidden = false; }
+$('bTrecho').addEventListener('click', () => {
+  if (!J) return;
+  const F = J.inteira || J, n = F.barras.length;
+  const nome = i => { const s = [...F.trechos].reverse().find(p => p.t <= F.barras[i] + 1); return `${i + 1}${s ? ` · ${s.txt}` : ''}`; };
+  const opcoes = F.barras.map((_, i) => `<option value="${i}">${nome(i)}</option>`).join('');
+  const i0 = J.loop ? J.loop.i0 : Math.max(0, Math.min(n - 4, compassoEm(F, J.gPausa + ticks(1)) - 1));
+  $('tcDe').innerHTML = $('tcAte').innerHTML = opcoes;
+  $('tcDe').value = i0; $('tcAte').value = J.loop ? J.loop.i1 : Math.min(n - 1, i0 + 3);
+  $('tcVel').value = J.loop ? Math.round(J.loop.vel / 10) * 10 : 70;
+  $('pausa').hidden = true; $('trecho').hidden = false;
+});
+$('tcDe').addEventListener('change', () => { if (+$('tcAte').value < +$('tcDe').value) $('tcAte').value = Math.min($('tcAte').options.length - 1, +$('tcDe').value + 3); });
+$('tcAte').addEventListener('change', () => { if (+$('tcAte').value < +$('tcDe').value) $('tcDe').value = Math.max(0, +$('tcAte').value - 3); });
+$('tcComecar').addEventListener('click', () => { if (J) repetir(+$('tcDe').value, +$('tcAte').value, +$('tcVel').value); });
+$('tcVoltar').addEventListener('click', voltarAPausa);
+
+// os quatro compassos com mais erros
+function trechoDificil() {
+  const erros = J.barras.map(() => 0);
+  for (const n of J.notas) if (n.estado === 'erro') erros[compassoEm(J, n.t)]++;
+  let melhor = 0, max = -1;
+  for (let i = 0; i <= Math.max(0, erros.length - 4); i++) { const s = erros.slice(i, i + 4).reduce((a, b) => a + b, 0); if (s > max) { max = s; melhor = i; } }
+  return [melhor, Math.min(erros.length - 1, melhor + 3)];
+}
+$('bDificil').addEventListener('click', () => { if (J) repetir(...trechoDificil(), Math.max(50, Math.min(100, op.vel) - 30)); });
+
+// a troca de acorde (ou a nota) em que a pessoa mais errou
+function maiorDificuldade() {
+  const itens = new Map(), soma = (k, erro) => { const v = itens.get(k) || [0, 0]; v[0] += erro ? 1 : 0; v[1]++; itens.set(k, v); };
+  if (J.est === 'melodia') for (const n of J.notas) soma(`Nota mais difícil: ${n.nome}, corda ${NOMES_CORDAS[n.corda]}, casa ${n.casa}`, n.estado === 'erro');
+  else {
+    const errou = new Map();
+    for (const n of J.notas) errou.set(n.acorde, errou.get(n.acorde) || n.estado === 'erro');
+    J.blocos.forEach((b, i) => { const a = J.blocos[i - 1]; if (a && a.nome !== b.nome && errou.has(b)) soma(`Troca mais difícil: ${a.nome} → ${b.nome}`, errou.get(b)); });
+  }
+  const [pior] = [...itens].filter(([, v]) => v[0]).sort((a, b) => b[1][0] - a[1][0] || b[1][0] / b[1][1] - a[1][0] / a[1][1]);
+  return pior ? `${pior[0]} (${pior[1][0]} ${pior[1][0] === 1 ? 'erro' : 'erros'} em ${pior[1][1]})` : '';
+}
+
+// ---------- Trocar um acorde ----------
+let trocaIdx = 0;      // posição em J.blocos
+$('trRaiz').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(r => `<option value="${r}">${nomeRaiz(r, 0)}</option>`).join('');
+$('bTrocar').addEventListener('click', () => {
+  if (!J) return;
+  const g = J.gPausa + ticks(1);
+  trocaIdx = Math.max(0, J.blocos.findIndex(b => b.t + b.dur > g)); $('pausa').hidden = true; $('troca').hidden = false; mostrarTroca();
+});
+function mostrarTroca(doAcorde = true) {
+  const b = J.blocos[trocaIdx], F = J.inteira || J;
+  if (doAcorde) { $('trRaiz').value = b.forma.raiz; $('trTipo').value = b.forma.tipo; }
+  const forma = formaDe(+$('trRaiz').value, $('trTipo').value, op.harmonia === 'simples'), igual = forma.raiz === b.forma.raiz && forma.tipo === b.forma.tipo;
+  $('trOnde').textContent = `Compasso ${compassoEm(F, b.t) + 1}: ${b.nome}`;
+  $('trAntes').disabled = trocaIdx === 0; $('trDepois').disabled = trocaIdx === J.blocos.length - 1;
+  $('trTodos').textContent = `Em todos os ${b.nome}`;
+  $('trAqui').disabled = $('trTodos').disabled = igual;
+  $('trDesfazer').hidden = !loja.ler('trocas', {})[chaveTrocas(musica)];
+  pintarDiagrama($('trDesenho'), forma, nomeAcorde(forma.raiz, forma.tipo, 0), TEMA_PAPEL, 104, 142);
+  return forma;
+}
+for (const id of ['trRaiz', 'trTipo']) $(id).addEventListener('change', () => { const f = mostrarTroca(false); silenciar(); tocarBatida(notasDaForma(f, J.capo)); });
+$('trDesenho').addEventListener('click', () => { silenciar(); tocarBatida(notasDaForma(mostrarTroca(false), J.capo)); });
+$('trAntes').addEventListener('click', () => { trocaIdx--; mostrarTroca(); });
+$('trDepois').addEventListener('click', () => { trocaIdx++; mostrarTroca(); });
+function gravarTroca(muda) {
+  const todas = loja.ler('trocas', {}), k = chaveTrocas(musica), desde = J.blocos[trocaIdx].t, { modo } = J;
+  const t = muda(todas[k] || {});
+  if (t) todas[k] = t; else delete todas[k];
+  loja.gravar('trocas', todas);
+  J.fim = true; J = preparar(musica, modo); comecar(J.barras[Math.max(0, compassoEm(J, desde))]);      // continua do compasso em que parou
+}
+const trocar = quais => gravarTroca(t => {
+  for (const b of quais) t[b.idx] = [mod12(+$('trRaiz').value + J.capo), $('trTipo').value];
+  return t;
+});
+$('trAqui').addEventListener('click', () => trocar([J.blocos[trocaIdx]]));
+$('trTodos').addEventListener('click', () => trocar(acordesDaMusica(musica).blocos.filter(b => b.nome === J.blocos[trocaIdx].nome)));
+$('trDesfazer').addEventListener('click', () => gravarTroca(() => null));
+$('trVoltar').addEventListener('click', voltarAPausa);
+
+// ---------- Atraso do som ----------
+// A pessoa bate junto com 12 cliques; a mediana da diferença é o atraso (fone Bluetooth chega a 0,3 s).
+let medida = null;
+function textoAtraso() { $('atrasoTxt').textContent = op.atraso ? `Atraso ajustado: ${op.atraso} ms.` : 'Fone Bluetooth ou som atrasado? Ajuste aqui.'; $('bZerarAtraso').hidden = !op.atraso; }
+$('bAtraso').addEventListener('click', () => {
+  if (medida) { fimDaMedida(false); return; }
+  const a = obterAudio(); silenciar(); pararTesteMic();
+  medida = { t0: a.currentTime + 0.8, bat: [], passo: 0.7, n: 12 };
+  for (let k = 0; k < medida.n; k++) somClique(k % 4 === 0, medida.t0 + k * medida.passo);
+  $('bAtraso').textContent = 'Cancelar'; $('bBater').hidden = false; $('bZerarAtraso').hidden = true;
+  $('atrasoTxt').textContent = 'Escute os cliques e bata junto.';
+  medida.timer = setTimeout(() => fimDaMedida(true), (0.8 + medida.n * medida.passo + 0.5) * 1000);
+});
+function bater() {
+  if (!medida) return;
+  medida.bat.push(audio.currentTime - latenciaInformada());
+  $('bBater').classList.add('soando'); setTimeout(() => $('bBater').classList.remove('soando'), 90);
+}
+$('bBater').addEventListener('pointerdown', bater);
+addEventListener('keydown', e => { if (medida && e.key === ' ' && !e.repeat) { e.preventDefault(); bater(); } });
+function fimDaMedida(valer) {
+  const m = medida; medida = null; clearTimeout(m.timer); silenciar();
+  $('bAtraso').textContent = 'Ajustar o atraso do som'; $('bBater').hidden = true;
+  textoAtraso();
+  if (!valer) return;
+  // cada batida contra o clique mais perto, contando que o atraso fica entre −0,2 e 0,5 s; as duas primeiras são de aquecimento
+  const d = m.bat.map(t => { const x = t - m.t0, k = Math.round((x - 0.15) / m.passo); return k >= 2 && k < m.n ? x - k * m.passo : null; }).filter(x => x !== null).sort((a, b) => a - b);
+  const med = d[Math.floor(d.length / 2)], firme = d.filter(x => Math.abs(x - med) < 0.07).length;
+  if (d.length < 6 || firme < d.length * 0.6) { $('atrasoTxt').textContent = 'Não deu para medir: as batidas ficaram irregulares. Tente de novo.'; return; }
+  op.atraso = Math.abs(med) < 0.02 ? 0 : Math.round(med * 1000); atrasoMedido = op.atraso / 1000; salvarOpcoes(); textoAtraso();
+  if (!op.atraso) $('atrasoTxt').textContent = 'Está no tempo certo: não precisa de ajuste.';
+}
+$('bZerarAtraso').addEventListener('click', () => { op.atraso = 0; atrasoMedido = 0; salvarOpcoes(); textoAtraso(); });
+textoAtraso();
+
 document.addEventListener('visibilitychange', () => { if (document.hidden && J && !J.pausado && !J.fim) alternarPausa(); });
 
 // ---------- Fim ----------
 function terminar() {
+  if (J.loop) { outraVolta(); return; }
   J.fim = true;
   const ouviu = J.modo === 'ouvir';
   for (const id of ['rEstrelas', 'rRecorde', 'rNumeros', 'rDetalhe']) $(id).hidden = ouviu;
   $('bSuaVez').hidden = !ouviu; $('bDeNovo').textContent = ouviu ? 'Ouvir de novo' : 'Jogar de novo';
   $('bDeNovo').className = ouviu ? 'secundario' : 'principal';
+  $('bDificil').hidden = ouviu || !J.cont.erro; $('rDificil').hidden = ouviu;
   if (ouviu) { $('rTitulo').textContent = 'Agora é a sua vez'; $('resultado').hidden = false; return; }
-  const total = J.notas.length || 1, { perfeito, bom, erro } = J.cont;
+  const total = J.notas.filter(n => n.estado !== 'tocada').length || 1, { perfeito, bom, erro } = J.cont;
   const acertos = (perfeito + bom) / total;
   const estrelas = acertos >= 0.95 ? 3 : acertos >= 0.8 ? 2 : acertos >= 0.6 ? 1 : 0;
   const recordes = loja.ler('recordes', {}), k = J.chave, ant = recordes[k];
-  const novo = J.pontos > (ant?.pontos ?? 0);
+  const novo = !J.parcial && J.pontos > (ant?.pontos ?? 0);
   if (novo) recordes[k] = { pontos: J.pontos, estrelas: Math.max(estrelas, ant?.estrelas || 0) };
-  else if (ant && estrelas > ant.estrelas) ant.estrelas = estrelas;
+  else if (ant && !J.parcial && estrelas > ant.estrelas) ant.estrelas = estrelas;
   loja.gravar('recordes', recordes);
   $('rEstrelas').innerHTML = [0, 1, 2].map(i => `<span class="${i < estrelas ? '' : 'apagada'}">★</span>`).join('');
   $('rTitulo').textContent = estrelas === 3 ? 'Excelente!' : estrelas === 2 ? 'Muito bem!' : estrelas === 1 ? 'Bom começo!' : 'Continue praticando!';
@@ -752,6 +913,7 @@ function terminar() {
   $('rAcertos').textContent = Math.round(acertos * 100) + '%';
   $('rCombo').textContent = J.maxCombo;
   $('rDetalhe').textContent = `${perfeito} perfeitas · ${bom} boas · ${erro} erradas`;
+  $('rDificil').textContent = maiorDificuldade();
   $('resultado').hidden = false;
 }
 
@@ -773,13 +935,14 @@ function avisar(l1, l2, grande = '') {
 
 function atualizarHud(g) {
   $('hPontos').textContent = J.modo === 'ouvir' ? '' : J.pontos.toLocaleString('pt-BR');
-  const m = multiplicador();
-  $('hCombo').textContent = J.combo >= 3 ? `combo ${J.combo}${m > 1 ? ' · ×' + m : ''}` : '';
-  $('barra').style.width = `${Math.max(0, Math.min(100, g / J.tFim * 100))}%`;
-  if (g < 0) {
-    const faltam = Math.ceil(-g / J.tempo);
+  const m = multiplicador(), ini = J.ini || 0;
+  $('hCombo').textContent = J.combo >= 3 && J.modo !== 'ouvir' ? `combo ${J.combo}${m > 1 ? ' · ×' + m : ''}` : '';
+  $('barra').style.width = `${Math.max(0, Math.min(100, (g - ini) / (J.tFim - ini) * 100))}%`;
+  if (g < ini) {
+    const faltam = Math.ceil((ini - g) / J.tempo);
     const conta = faltam <= 4 ? String(faltam) : '';
-    if (J.intro) avisar('Introdução ao órgão', conta ? 'prepare a mão' : 'escute e prepare-se', conta);
+    if (J.loop) avisar(...(J.loop.msg + ':').split(':').slice(0, 2), conta);
+    else if (J.intro) avisar('Introdução ao órgão', conta ? 'prepare a mão' : 'escute e prepare-se', conta);
     else avisar('Prepare-se', '', conta);
   } else {
     const p = J.pausas.find(p => g >= p.ini && g < p.fim);

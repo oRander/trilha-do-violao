@@ -20,6 +20,9 @@ Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próxim
 - **⌨️ Sem microfone:** teclas `S` `D` `F` `J` `K` `L` (da corda mais grave para a mais aguda) ou toque na pista. No modo acordes, `Espaço` ou toque em qualquer lugar da tela. O violão soa quando você acerta.
 - **🎧 Só ouvir:** o site toca o violão sozinho, com as notas descendo, para você conhecer a música antes. Também dá para usar "Ouvir antes" na tela dos acordes.
 - `Esc` pausa o jogo.
+- **🔁 Repetir um trecho:** na pausa, escolha os compassos. Eles se repetem, começando devagar, e a velocidade sobe 10% cada vez que você acerta 90%.
+- No fim, o jogo mostra a troca de acordes (ou a nota) em que você mais errou, com um botão para treinar só aquela parte.
+- **Atraso do som:** com fone Bluetooth, use "Ajustar o atraso do som" nas opções e bata junto com os cliques.
 
 ## Harmonia automática
 
@@ -28,7 +31,7 @@ As partituras não têm cifra. O jogo calcula os acordes pelas quatro vozes: em 
 - **Harmonia simples** (menos trocas, F e Bm sem pestana) ou **completa**
 - **Capotraste automático:** testa as casas 0 a 7 e escolhe a que dá menos pestanas. Também dá para escolher à mão. O tom que soa não muda, só os desenhos
 
-É uma harmonia calculada, não a oficial do hinário. Pode haver trechos em que um músico escolheria outro acorde.
+É uma harmonia calculada, não a oficial do hinário. Quando preferir outro acorde, pause e use "Trocar este acorde": vale só naquele lugar ou em todos os iguais, e o site lembra.
 
 ## Hinos avulsos
 
@@ -74,7 +77,7 @@ O metrônomo vai de 30 a 240 batidas por minuto, com acento no 1º tempo (2, 3, 
 - Pontos, combo com multiplicador (até ×4), estrelas e recorde por hino
 - Som de violão feito na hora (Karplus-Strong), sem arquivos de áudio
 
-Funciona direto no navegador, no celular e no computador, sem instalar nada. Os recordes ficam salvos no próprio aparelho.
+Funciona direto no navegador, no celular e no computador, sem instalar nada. Também dá para instalar como aplicativo ("Adicionar à tela inicial") e tocar sem internet os hinos que você já abriu. Os recordes ficam salvos no próprio aparelho.
 
 ## Créditos
 

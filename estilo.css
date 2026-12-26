@@ -401,3 +401,18 @@ select { text-overflow: ellipsis; }
 .m-op { grid-template-columns: minmax(0, 1fr) auto; }
 .m-op .secundario { width: auto; margin: 0; padding: 9px 16px; }
 @media (max-width: 860px) { .dc-nome { font-size: 2.4rem; } .dc-desenhos .principal-d { grid-column: span 1; } .dc-escolha { grid-template-columns: 1fr 1fr; } #dcCampo { grid-template-columns: repeat(3, 1fr); } }
+/* ---------- Trecho, troca de acorde e atraso ---------- */
+.cobertura { overflow-y: auto; }
+.cartao-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; text-align: left; margin-bottom: 18px; }
+.cartao-campos .largo { grid-column: 1 / -1; }
+.cartao-campos select { width: 100%; min-width: 0; }
+.cartao .texto { font-size: .95rem; margin: 6px 0 0; }
+.cartao .link + .link { margin-left: 18px; }
+.cartao button:disabled { opacity: .4; cursor: default; }
+.tr-onde { display: flex; align-items: center; justify-content: space-between; font: 500 1.05rem var(--serif); margin: 6px 0 4px; }
+.tr-onde .link { margin: 0 !important; font-size: 1.7rem; line-height: 1; padding: 6px 16px; text-decoration: none; }
+#trDesenho { width: 104px; height: 142px; display: block; margin: 0 auto; cursor: pointer; }
+.dificil { margin-top: 6px; color: var(--tinta); }
+.dificil:empty { display: none; }
+.atraso .secundario { padding: 16px 10px; touch-action: manipulation; }
+.atraso .secundario.soando { background: var(--verde); color: var(--papel); }

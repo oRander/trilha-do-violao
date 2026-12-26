@@ -129,8 +129,10 @@ function somClique(forte, quando) {
   guardar(o);
 }
 
-// atraso entre agendar um som e ele sair na caixa de som
-const latenciaSaida = () => audio ? (audio.outputLatency || 0) + (audio.baseLatency || 0) : 0;
+// atraso entre agendar um som e ele ser ouvido: o que o navegador informa mais o que a pessoa mediu (fone Bluetooth)
+let atrasoMedido = 0;
+const latenciaInformada = () => audio ? (audio.outputLatency || 0) + (audio.baseLatency || 0) : 0;
+const latenciaSaida = () => latenciaInformada() + atrasoMedido;
 
 // ---------- Microfone ----------
 // ruido: nível do fundo (silêncio), medido sem parar; nivel: volume atual; limiar: a partir de onde é nota
