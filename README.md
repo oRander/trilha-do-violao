@@ -9,7 +9,7 @@ Jogo de ritmo para **violão** com os hinos do Hinário 5. A melodia, os acordes
 ## O que tocar
 
 - **Melodia:** uma voz do hino (soprano, contralto, tenor ou baixo), na 1ª posição, com a casa e o nome da nota. Soprano e contralto soam uma oitava abaixo do escrito
-- **Acordes:** uma barra atravessa as seis cordas com a cifra e a casa de cada uma (× para corda que não toca). Uma batida por acorde ou uma por tempo
+- **Acordes:** uma barra atravessa as seis cordas com a cifra e a casa de cada uma (× para corda que não toca). Uma batida por acorde ou uma por tempo. Há também batidas com ritmo, para baixo e para cima (fácil, popular e cheia), que se ajustam ao compasso, e a **Minha batida**, montada tocando nas setas na tela dos acordes.
 - **Dedilhado:** os mesmos acordes corda por corda, com p, i, m, a. O polegar faz o baixo do acorde; indicador, médio e anelar ficam nas cordas Sol, Si e Mi. O padrão muda conforme o compasso
 
 Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próximo. Antes de começar, você vê o capotraste e todos os acordes da música, e pode tocar em cada um para ouvir.

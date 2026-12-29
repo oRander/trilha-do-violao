@@ -46,6 +46,10 @@
           <select id="batida">
             <option value="acorde">Uma por acorde</option>
             <option value="tempo">Uma por tempo</option>
+            <option value="facil">Ritmo fácil: ↓ ↓ ↓ ↓↑</option>
+            <option value="popular">Ritmo popular: ↓ ↓↑ ↑↓↑</option>
+            <option value="cheia">Ritmo cheio: ↓↑↓↑↓↑↓↑</option>
+            <option value="minha">Minha batida</option>
           </select>
         </label>
         <label class="campo" id="cHarmonia"><span>Harmonia</span>
@@ -325,10 +329,15 @@
         <label class="campo"><span>Capotraste</span><select id="pvCapo"></select></label>
         <label class="campo"><span>Harmonia</span>
           <select id="pvHarmonia"><option value="simples">Simples</option><option value="completa">Completa</option></select></label>
+        <label class="campo" id="pvCampoBatida"><span>Batida</span><select id="pvBatida"></select></label>
         <label class="campo so-avulso"><span>Batidas por minuto</span><input type="number" id="pvBpm" min="30" max="240" inputmode="numeric"></label>
         <label class="campo so-avulso"><span>Compasso</span><select id="pvCompasso"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option></select></label>
       </div>
       <p class="pv-dica so-avulso" id="pvRitmo"></p>
+      <div id="pvRitmoBox" hidden>
+        <div id="pvSetas" class="setas"></div>
+        <p class="pv-dica" id="pvSetasTxt"></p>
+      </div>
       <p class="pv-dica">Toque num desenho para ouvir.</p>
       <div id="pvAcordes" class="pv-acordes"></div>
       <div class="pv-botoes">
@@ -407,6 +416,7 @@
 <script src="avulsos.js"></script>
 <script src="leitor.js"></script>
 <script src="letra.js"></script>
+<script src="ritmo.js"></script>
 <script src="harmonia.js"></script>
 <script src="som.js"></script>
 <script src="jogo.js"></script>

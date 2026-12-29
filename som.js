@@ -117,6 +117,15 @@ function tocarBatida(midis, quando, dur = 2.4, vol = 0.24) {
   midis.filter(m => m !== null).forEach((m, i) => tocarViolao(m, t + i * 0.014, dur, vol));
 }
 
+// batida do ritmo: para baixo, todas as cordas do grave ao agudo; para cima, só as agudas, ao contrário e mais leve
+function tocarRitmo(midis, quando, paraBaixo, forte, dur, durBaixo) {
+  obterAudio();
+  const t = Math.max(quando ?? audio.currentTime, audio.currentTime);
+  let k = 0;
+  for (const i of paraBaixo ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2])
+    if (midis[i] !== null) tocarViolao(midis[i], t + k++ * (paraBaixo ? 0.011 : 0.008), paraBaixo && i < 2 ? durBaixo : dur, forte ? 0.25 : paraBaixo ? 0.2 : 0.15);
+}
+
 function somClique(forte, quando) {
   obterAudio();
   quando = Math.max(quando ?? audio.currentTime, audio.currentTime);

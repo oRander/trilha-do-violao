@@ -417,3 +417,12 @@ select { text-overflow: ellipsis; }
 .atraso .secundario { padding: 16px 10px; touch-action: manipulation; }
 .atraso .secundario.soando { background: var(--verde); color: var(--papel); }
 #letrasAvulsos { margin: 0 0 12px; }
+.setas { display: flex; max-width: 520px; margin-top: 18px; border: 1px solid var(--fio); }
+.setas > * { flex: 1 1 0; min-width: 0; padding: 10px 0 7px; display: grid; justify-items: center; gap: 5px; font-style: normal; border: 0; border-left: 1px solid var(--fio); background: none; color: var(--tinta); }
+.setas > :first-child { border-left: 0; }
+.setas button { cursor: pointer; }
+.setas button:hover { background: #0000000a; }
+.setas span { height: 26px; }
+.setas svg { width: 20px; height: 26px; fill: var(--tinta); }
+.setas .cima svg { fill: #3f6a9c; }
+.setas small { font: 600 .72rem var(--sans); color: var(--tinta-2); }

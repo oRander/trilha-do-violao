@@ -100,6 +100,7 @@ function renderMenu() {
   $('harmonia').options[1].textContent = cifra ? 'Completa: F e Bm com pestana' : 'Completa';
   $('dicaEstilo').textContent = mel
     ? (op.voz < 2 ? 'Soa uma oitava abaixo do escrito, na 1ª posição. ' : '') + 'O número é a casa: 0 é corda solta.'
+    : est === 'acordes' && temRitmo() ? 'As setas mostram para que lado a mão vai. O ritmo se ajusta ao compasso de cada música.'
     : est === 'acordes' ? 'A barra mostra a cifra e a casa de cada corda. × é corda que não toca.'
       : 'p = polegar, no baixo do acorde. i, m, a = indicador, médio e anelar, nas cordas Sol, Si e Mi.';
   document.querySelectorAll('.modo[data-modo]').forEach(b => b.classList.toggle('ativo', b.dataset.modo === op.modo));
@@ -332,13 +333,16 @@ function notasDosAcordes(blocos, medidas, est, capo, tpm100) {
   let k = 0;
   blocos.forEach((b, ib) => {
     const fim = b.t + b.dur, midis = notasDaForma(b.forma, capo);
-    const batida = (t, dur) => out.push({ t, dur, acorde: b, midis });
+    const batida = (t, dur, mais) => out.push({ t, dur, acorde: b, midis, ...mais });
+    let novo = true;
     if (est === 'acordes' && op.batida === 'acorde') { batida(b.t, b.dur); return; }
     while (k < medidas.length && medidas[k].fim <= b.t + 1) k++;
     for (let q = k; q < medidas.length && medidas[q].t < fim - 1; q++) {
       const M = medidas[q], ini = Math.max(b.t, M.t), ate = Math.min(fim, M.fim);
       if (ate - ini < 20) continue;
-      if (est === 'acordes') {
+      if (est === 'acordes' && temRitmo()) {
+        for (const x of batidasDoRitmo(M, ini, ate, tpm100, novo)) { batida(x.t, fim - x.t, { sentido: x.sentido, forte: x.forte, repete: !novo }); novo = false; }
+      } else if (est === 'acordes') {
         const pulso = pulsoDe(M.ts), ts = [ini];
         for (let t = M.t + (pulso - M.pos0 % pulso) % pulso; t < ate - 5; t += pulso) if (t > ini + 5) ts.push(t);
         ts.forEach((t, i) => batida(t, (ts[i + 1] ?? ate) - t));
@@ -352,6 +356,16 @@ function notasDosAcordes(blocos, medidas, est, capo, tpm100) {
       }
     }
   });
+  // no ritmo, cada batida dura até a próxima; os baixos seguem soando enquanto a mão sobe
+  if (est === 'acordes' && temRitmo()) {
+    let prox = null, desce = null;
+    for (let i = out.length - 1; i >= 0; i--) {
+      const n = out[i];
+      n.durBaixo = desce?.acorde === n.acorde ? desce.t - n.t : n.dur;
+      if (prox?.acorde === n.acorde) n.dur = prox.t - n.t;
+      prox = n; if (n.sentido === 'D') desce = n;
+    }
+  }
   return out;
 }
 
@@ -463,6 +477,13 @@ function prepararCifra(base, c) {
 }
 
 // ---------- Tela dos acordes ----------
+// o compasso que mais aparece na música
+function compassoDaMusica(mus) {
+  if (mus.cifra) return mus.cifra.compasso.split('/').map(Number);
+  const n = {};
+  for (const s of mus.part.seq) { const k = mus.part.medidas[s.m].ts.join('/'); n[k] = (n[k] || 0) + 1; }
+  return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0].split('/').map(Number);
+}
 function mostrarPreparo() {
   silenciar(); avisar('', '');
   const mus = musica, A = acordesDaMusica(mus), est = estiloDe(!!mus.cifra);
@@ -489,6 +510,13 @@ function mostrarPreparo() {
   $('pvCapo').closest('label').hidden = !mus.h && !mus.avulso;
   document.querySelectorAll('.so-avulso').forEach(e => { e.hidden = !mus.avulso; });
   $('pvHarmonia').value = op.harmonia;
+  $('pvCampoBatida').hidden = est !== 'acordes'; $('pvBatida').value = op.batida;
+  $('pvRitmoBox').hidden = est !== 'acordes' || !temRitmo();
+  if (!$('pvRitmoBox').hidden) {
+    const ts = compassoDaMusica(mus), minha = op.batida === 'minha';
+    pintarRitmo($('pvSetas'), ts, minha);
+    $('pvSetasTxt').textContent = `Compasso ${ts.join('/')}. ` + (minha ? 'Toque em cada posição para trocar: para baixo, para cima ou sem tocar.' : 'Para baixo, todas as cordas. Para cima, só as mais finas. Use Ouvir antes para pegar o ritmo.');
+  }
   const usos = new Map();
   const estrofe2 = mus.h && op.estrofes === '1' && mus.part.seq.find(s => s.estrofe > 1);
   for (const b of A.blocos) { if (estrofe2 && b.t >= estrofe2.inicio) break; const u = usos.get(b.nome) || { b, n: 0 }; u.n++; usos.set(b.nome, u); }
@@ -524,12 +552,22 @@ for (const [id, k] of [['pvBpm', 'bpm'], ['pvCompasso', 'compasso']]) $(id).addE
   const todos = loja.ler('avulsos', {}); $(id).value = musica.cifra[k] = v;
   todos[musica.avulso.key] = { bpm: musica.cifra.bpm, compasso: musica.cifra.compasso }; loja.gravar('avulsos', todos);
 });
+$('pvBatida').innerHTML = $('batida').innerHTML;
+$('pvBatida').addEventListener('change', () => { op.batida = $('pvBatida').value; salvarOpcoes(); mostrarPreparo(); });
+$('pvSetas').addEventListener('click', e => {
+  const b = e.target.closest('[data-i]'); if (!b) return;
+  const i = Number(b.dataset.i);
+  mudarMinhaBatida(compassoDaMusica(musica), i); mostrarPreparo(); $('pvSetas').children[i].focus();
+});
 $('pvHarmonia').addEventListener('change', () => { op.harmonia = $('pvHarmonia').value; salvarOpcoes(); mostrarPreparo(); });
 $('pvComecar').addEventListener('click', () => iniciar());
 $('pvOuvir').addEventListener('click', () => iniciar('ouvir'));
 $('pvVoltar').addEventListener('click', sair);
 
 function comecar(desde = null) {
+  // menor distância entre duas batidas do ritmo, em segundos (null: sem ritmo)
+  J.menorVao = null;
+  for (let i = 1; i < J.notas.length; i++) if (J.notas[i].sentido) { const v = (J.notas[i].t - J.notas[i - 1].t) * 60 / J.tpm; if (v > 0.1) J.menorVao = Math.min(J.menorVao ?? 9, v); }
   Object.assign(J, {
     gBase: -J.L, t0: audio.currentTime + 0.25, pausado: false, fim: false,
     pEvento: 0, pSom: 0, iPend: 0, pontos: 0, combo: 0, maxCombo: 0, cont: { perfeito: 0, bom: 0, erro: 0 },
@@ -603,7 +641,8 @@ function mostrarTocadas(gv) {
   }
 }
 function soarNota(n, quando, dur) {
-  if (n.midis) tocarBatida(n.midis, quando, Math.max(0.3, dur));
+  if (n.sentido) tocarRitmo(n.midis, quando, n.sentido === 'D', n.forte, Math.max(0.12, dur), Math.max(0.12, dur + seg(n.durBaixo - n.dur)));
+  else if (n.midis) tocarBatida(n.midis, quando, Math.max(0.3, dur));
   else tocarViolao(n.m, quando, Math.max(0.2, dur) + (n.dedo ? 0.5 : 0), 0.5);
 }
 
@@ -934,9 +973,11 @@ function geometria(W, H) {
   const comAcordes = J && J.est !== 'melodia', dosLados = comAcordes && W >= 760;
   let larg = Math.min(W - 16, Math.max(520, W * 0.64), 1100);
   if (dosLados) larg = Math.min(larg, W - 320);
-  const x0 = (W - larg) / 2, topo = comAcordes && !dosLados ? 190 : 0;
+  const x0 = (W - larg) / 2, topo = comAcordes && !dosLados ? (J.menorVao ? 246 : 190) : 0;
   const yToque = H - Math.max(78, Math.min(124, H * 0.14)) - (comLetra() ? ALTURA_LETRA - 6 : 0);
-  return { larg, x0, faixa: larg / 6, yToque, topo, dosLados, comAcordes, pxSeg: Math.max(130, (yToque - topo - 20) / 1.8) };
+  let pxSeg = Math.max(130, (yToque - topo - 20) / 1.8);
+  if (J?.menorVao) pxSeg = Math.max(pxSeg, Math.min((yToque - topo) / 0.9, 56 / J.menorVao));     // setas próximas: a pista anda mais rápido, para não encavalar
+  return { larg, x0, faixa: larg / 6, yToque, topo, dosLados, comAcordes, pxSeg };
 }
 
 const comLetra = () => op.letra && J?.letra?.length > 0;
@@ -1018,12 +1059,13 @@ function desenhar(g) {
 
   // notas
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const altB = Math.max(66, Math.min(100, faixa * 0.72));
+  const altB = J.menorVao ? 66 : Math.max(66, Math.min(100, faixa * 0.72));
   for (const n of J.notas) {
     const yC = Y(n.t), yF = Y(n.t + n.dur) + 6;   // pequeno espaço entre notas seguidas
     if (yC < topo - altB) break;
     if (yF > H) continue;
     const errada = n.estado === 'erro', certa = n.estado && !errada;
+    if (n.repete) { if (!certa && yC < yToque + 22) desenharRitmo(ctx, n, yC, geo, errada); continue; }
     if (n.midis) { if (!certa) desenharBatida(ctx, n, yC, yF, geo, altB, errada); continue; }
     const x = cx(n.corda), cor = errada ? '#5a4236' : CORES[n.corda];
     const tocando = certa && g >= n.t && g <= n.t + n.dur;
@@ -1103,7 +1145,7 @@ function desenhar(g) {
   const tr = g >= 0 && [...J.trechos].reverse().find(p => g >= p.t);
   if (tr) {
     ctx.textAlign = 'left'; ctx.fillStyle = '#c9b69a'; ctx.font = `600 11px ${SANS}`;
-    if (topo) ctx.fillText(tr.txt.toUpperCase(), 12, topo - 8, 84);                    // celular: ao lado dos desenhos
+    if (topo) ctx.fillText(tr.txt.toUpperCase(), 12, 182, 84);                    // celular: ao lado dos desenhos
     else if (x0 > 110) ctx.fillText(tr.txt.toUpperCase(), 18, 72, x0 - 30);             // computador: fora das pistas
     else { ctx.shadowColor = '#160b07'; ctx.shadowBlur = 6; ctx.fillText(tr.txt.toUpperCase(), 12, 64); ctx.shadowBlur = 0; }
   }
@@ -1112,7 +1154,7 @@ function desenhar(g) {
 // a barra de um acorde: a cifra e a casa de cada corda
 function desenharBatida(ctx, n, yC, yF, geo, altB, errada) {
   const { x0, larg, faixa } = geo, a = n.acorde;
-  if (yC - yF > altB / 2 + 4) {
+  if (!n.sentido && yC - yF > altB / 2 + 4) {
     ctx.globalAlpha = 0.07; ctx.fillStyle = '#e8dfcc';
     ctx.fillRect(x0 + 6, yF, larg - 12, yC - yF); ctx.globalAlpha = 1;
   }
@@ -1121,6 +1163,7 @@ function desenharBatida(ctx, n, yC, yF, geo, altB, errada) {
   ctx.fillStyle = errada ? '#4a342a' : '#2f5a45'; rRect(ctx, x0 + 3, y, larg - 6, hNome, [6, 6, 0, 0]); ctx.fill();
   ctx.fillStyle = errada ? '#a08d78' : '#f3ede1'; ctx.font = `700 ${Math.round(hNome * 0.86)}px ${SERIF}`;
   ctx.fillText(a.nome, x0 + larg / 2, y + hNome * 0.55);
+  if (n.sentido) for (const x of [0.5, 5.5]) seta(ctx, x0 + faixa * x, y + hNome / 2, hNome * 0.72, n.sentido === 'D');
   const yN = y + hNome + (altB - hNome) * 0.54;
   for (let i = 0; i < 6; i++) {
     const c = a.forma.casas[i];
@@ -1146,10 +1189,12 @@ function desenharPainel(ctx, g, geo, W, H) {
     const lado = geo.x0 - 10, w = Math.min(170, lado - 14), h = Math.min(w * 1.36, H * 0.5), y = Math.max(96, H * 0.24);
     quadro(agora, (lado - w) / 2, y, w, h, 'AGORA');
     quadro(prox, W - lado + (lado - w) / 2, y, w, h, 'PRÓXIMO', true);
+    if (J.menorVao && y + h + 90 < H) desenharQuadroBatida(ctx, g, (lado - Math.min(lado - 14, 230)) / 2, y + h + 26, Math.min(lado - 14, 230), 50);
   } else {
     const h = 102, w = 86, y = 76, meio = W / 2;
     quadro(agora, meio - w - 26, y, w, h, 'AGORA');
     quadro(prox, meio + 26, y, w, h, 'PRÓXIMO', true);
+    if (J.menorVao) desenharQuadroBatida(ctx, g, W / 2 - Math.min(W - 24, 420) / 2, 190, Math.min(W - 24, 420), 48);
   }
 }
 

@@ -16,7 +16,7 @@ function silabasDaPartitura(part) {
   }
   // a palavra acaba quando a próxima sílaba começa outra: vale mais que a marca desta, que às vezes vem errada
   const letra = out.filter(x => x.txt);
-  letra.forEach((x, i) => { const p = letra[i + 1]; x.fim = !p || p.estrofe !== x.estrofe || p.silaba === 'begin' || p.silaba === 'single'; });
+  letra.forEach((x, i) => { const p = letra[i + 1]; x.fim = !p || p.estrofe !== x.estrofe || p.silaba === 'begin' || p.silaba === 'single' || /[,;:.!?]$/.test(x.txt); });
   return letra;
 }
 
