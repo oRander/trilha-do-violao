@@ -437,7 +437,7 @@ function prepararHino(base, h, part) {
     for (let k = 0; -L + k * tempo < -1; k++) eventos.push({ g: -L + k * tempo, clique: true, forte: (k * tempo) % nominal(M0.ts) === 0 });
   }
   const comVoz = est === 'melodia', melodiaNoOrgao = comVoz && op.melodia && base.modo === 'teclado';
-  if (op.clique) for (const s of seq) {
+  if (op.clique && base.modo !== 'mic') for (const s of seq) {
     const M = part.medidas[s.m], nom = nominal(M.ts), pulso = pulsoDe(M.ts);
     for (let p = Math.ceil(s.pos0 / pulso - 0.001) * pulso; p < s.pos0 + M.len - 5; p += pulso) eventos.push({ g: noJogo(s.inicio) + p - s.pos0, clique: true, forte: p % nom === 0 });
   }
@@ -472,7 +472,7 @@ function prepararCifra(base, c) {
   const notas = notasDosAcordes(blocos, medidas, base.est, A.capo, tpm100, base.batida);
   const eventos = [];
   for (let k = 0; k * tempo < nom - 1; k++) eventos.push({ g: -nom + k * tempo, clique: true, forte: k === 0 });
-  if (op.clique) for (let k = 0; k * tempo < tFim - 5; k++) eventos.push({ g: k * tempo, clique: true, forte: (k * tempo) % nom === 0 });
+  if (op.clique && base.modo !== 'mic') for (let k = 0; k * tempo < tFim - 5; k++) eventos.push({ g: k * tempo, clique: true, forte: (k * tempo) % nom === 0 });
   if (op.acomp) for (const b of blocos) for (const x of TONS_TIPO[b.forma.tipo]) {
     const m = 55 + mod12(b.forma.raiz + A.capo + x - 55);         // o acorde inteiro perto do dó central
     eventos.push({ g: b.t, dur: b.dur, som: m, vol: 0.03 });
@@ -592,8 +592,9 @@ function comecar(desde = null) {
   Object.assign(J, {
     gBase: -J.L, t0: audio.currentTime + 0.25, pausado: false, fim: false,
     pEvento: 0, pSom: 0, iPend: 0, pontos: 0, combo: 0, maxCombo: 0, cont: { perfeito: 0, bom: 0, erro: 0 },
-    efeitos: [], aceso: [0, 0, 0, 0, 0, 0], toques: [], ouvido: null,
+    efeitos: [], aceso: [0, 0, 0, 0, 0, 0], toques: [], ouvido: null, outros: 0,
   });
+  mic.leve = J.notas.some(n => n.sentido);
   J.parcial = desde !== null;
   if (J.parcial) {                          // começa no meio: o que ficou para trás não conta
     J.gBase = desde - J.tempo * 2;
@@ -715,6 +716,7 @@ function julgarMicrofone(gv) {
         if (tam === 8192) { decidido = true; J.ouvido = N.maior > 0.02 ? nomeMidi(N.qual) : null; }
       }
     }
+    if (decidido && cs.length && J.ouvido) J.outros++;
     if (decidido && cs.length && J.ouvido) efeito(batida ? null : cs[0].corda, 'ouvi ' + J.ouvido, '#a08d78');
     return !decidido;
   });
@@ -877,6 +879,17 @@ function maiorDificuldade() {
   return pior ? `${pior[0]} (${pior[1][0]} ${pior[1][0] === 1 ? 'erro' : 'erros'} em ${pior[1][1]})` : '';
 }
 
+// no ritmo: quanto acertou em cada direção da mão, e o que fazer se a subida está falhando
+function acertoPorSentido() {
+  const pct = s => { const v = J.notas.filter(n => n.sentido === s && n.estado !== 'tocada'); return v.length ? Math.round(v.filter(n => n.estado !== 'erro').length / v.length * 100) : null; };
+  const baixo = pct('D'), cima = pct('U');
+  if (baixo === null || cima === null) return '';
+  const mic = J.modo === 'mic', partes = [`Para baixo: ${baixo}% · Para cima: ${cima}%.`];
+  if (mic && J.outros) partes.push(`Ouvi outro acorde ${J.outros} ${J.outros === 1 ? 'vez' : 'vezes'}.`);
+  if (cima < baixo - 15) partes.push(mic ? 'Na subida, toque um pouco mais forte, pegando as 3 ou 4 cordas finas.' : 'A subida cai no "e", entre um tempo e outro.');
+  return partes.join(' ');
+}
+
 // ---------- Trocar um acorde ----------
 let trocaIdx = 0;      // posição em J.blocos
 $('trRaiz').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(r => `<option value="${r}">${nomeRaiz(r, 0)}</option>`).join('');
@@ -966,7 +979,7 @@ function terminar() {
   for (const id of ['rEstrelas', 'rRecorde', 'rNumeros', 'rDetalhe']) $(id).hidden = ouviu;
   $('bSuaVez').hidden = !ouviu; $('bDeNovo').textContent = ouviu ? 'Ouvir de novo' : 'Jogar de novo';
   $('bDeNovo').className = ouviu ? 'secundario' : 'principal';
-  $('bDificil').hidden = ouviu || !J.cont.erro; $('rDificil').hidden = ouviu;
+  $('bDificil').hidden = ouviu || !J.cont.erro; $('rDificil').hidden = $('rSentido').hidden = ouviu;
   if (ouviu) { $('rTitulo').textContent = 'Agora é a sua vez'; $('resultado').hidden = false; return; }
   const total = J.notas.filter(n => n.estado !== 'tocada').length || 1, { perfeito, bom, erro } = J.cont;
   const acertos = (perfeito + bom) / total;
@@ -984,6 +997,7 @@ function terminar() {
   $('rCombo').textContent = J.maxCombo;
   $('rDetalhe').textContent = `${perfeito} perfeitas · ${bom} boas · ${erro} erradas`;
   $('rDificil').textContent = maiorDificuldade();
+  $('rSentido').textContent = acertoPorSentido();
   $('resultado').hidden = false;
 }
 

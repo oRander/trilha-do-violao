@@ -148,7 +148,7 @@ const latenciaSaida = () => latenciaInformada() + atrasoMedido;
 // ---------- Microfone ----------
 // ruido: nível do fundo (silêncio), medido sem parar; nivel: volume atual; limiar: a partir de onde é nota
 const TAM = 16384;                // memória do microfone: uns 0,35 s
-const mic = { ligado: false, stream: null, analisador: null, buf: new Float32Array(TAM), ultimos: [], fMin: 60, fMax: 1400,
+const mic = { ligado: false, leve: false, stream: null, analisador: null, buf: new Float32Array(TAM), ultimos: [], fMin: 60, fMax: 1400,
   ruido: 0.002, nivel: 0, limiar: 0.003, lidoEm: null, sobra: 0, espectro: null, fluxos: [], ultimoToque: -1 };
 
 async function ligarMicrofone() {
@@ -247,7 +247,9 @@ function escutarToques() {
     const ord = [...mic.fluxos].sort((a, b) => a - b), med = ord[ord.length >> 1] || 0;
     mic.fluxos.push(fluxo); if (mic.fluxos.length > 45) mic.fluxos.shift();
     const t = agora - (TAM - fim + PULO * 0.75) / taxa;
-    if (fluxo > 0.16 + med * 2.2 && mic.nivel > mic.limiar && t - mic.ultimoToque > SEPARACAO) {
+    // no ritmo a batida para cima é leve e vem colada na anterior: a escuta fica mais sensível
+    const corte = mic.leve ? 0.08 + (ord[Math.floor(ord.length * 0.3)] || 0) * 1.5 : 0.16 + med * 2.2;
+    if (fluxo > corte && mic.nivel > mic.limiar && t - mic.ultimoToque > SEPARACAO) {
       mic.ultimoToque = t;
       novos.push({ t, antes: {}, depois: {} });
       const T = novos[novos.length - 1], i0 = indiceDe(t) - Math.round(0.006 * taxa);
