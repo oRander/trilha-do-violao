@@ -9,7 +9,7 @@ Jogo de ritmo para **violão** com os hinos do Hinário 5. A melodia, os acordes
 ## O que tocar
 
 - **Melodia:** uma voz do hino (soprano, contralto, tenor ou baixo), na 1ª posição, com a casa e o nome da nota. Soprano e contralto soam uma oitava abaixo do escrito
-- **Acordes:** uma barra atravessa as seis cordas com a cifra e a casa de cada uma (× para corda que não toca). Uma batida por acorde ou uma por tempo. Há também batidas com ritmo, para baixo e para cima (fácil, popular e cheia), que se ajustam ao compasso, e a **Minha batida**, montada tocando nas setas na tela dos acordes.
+- **Acordes:** uma barra atravessa as seis cordas com a cifra e a casa de cada uma (× para corda que não toca). Uma batida por acorde ou uma por tempo. Há também batidas com ritmo, para baixo e para cima (fácil, popular e cheia), que se ajustam ao compasso, e a **Minha batida**, montada tocando nas setas na tela dos acordes. Cada música lembra a batida escolhida nela, e **Ouvir a batida** toca só o ritmo.
 - **Dedilhado:** os mesmos acordes corda por corda, com p, i, m, a. O polegar faz o baixo do acorde; indicador, médio e anelar ficam nas cordas Sol, Si e Mi. O padrão muda conforme o compasso
 
 Nos acordes e no dedilhado, a tela mostra o desenho do acorde atual e do próximo. Antes de começar, você vê o capotraste e todos os acordes da música, e pode tocar em cada um para ouvir.
@@ -46,14 +46,15 @@ Cole a cifra de qualquer música e toque nos modos acordes e dedilhado. Só as l
 
 ## Aprender do zero
 
-Uma trilha de 20 lições para quem nunca estudou as notas do violão, em quatro partes:
+Uma trilha de 23 lições para quem nunca estudou as notas do violão, em cinco partes:
 
 - **Primeiros passos:** as seis cordas, as sete notas e as cifras (A = Lá, B = Si...)
 - **As notas no braço:** casas, tom e semitom, sustenido e bemol, as notas nas cordas graves e agudas, a escala de Dó, a corda inteira casa por casa e a mesma nota em dois lugares
 - **Primeiros acordes:** como ler o desenho do acorde, os acordes mais fáceis, as trocas, os acordes com sétima e o campo harmônico
+- **Mão direita, o ritmo:** batida para baixo e para cima, o ritmo popular e o compasso de três tempos, com um treino em que você bate junto
 - **Hora de tocar:** o caminho para tocar o primeiro hino
 
-Cada lição tem uma explicação curta, o desenho do braço e botões para ouvir. No fim vem a prática: um quiz ali mesmo (acerte 75% para concluir) ou um exercício do Treino do braço (2 estrelas para concluir). O progresso fica salvo no aparelho.
+Cada lição tem uma explicação curta, o desenho do braço e botões para ouvir. No fim vem a prática: um quiz ou um treino de ritmo ali mesmo (acerte 75% para concluir), ou um exercício do Treino do braço (2 estrelas para concluir). O progresso fica salvo no aparelho.
 
 ## Acordes
 

@@ -27,9 +27,11 @@ function obterAudio() {
   return audio;
 }
 let volumeOrgao = 0.8;
+let vezDoSom = 0;          // muda a cada silêncio: quem anima junto com o som sabe que deve parar
 function mudarVolumeOrgao(v) { volumeOrgao = v; if (saidaOrgao) saidaOrgao.gain.value = v; }
 
 function silenciar() {
+  vezDoSom++;
   for (const o of nosAtivos) { try { o.stop(); } catch {} }
   nosAtivos.clear();
 }

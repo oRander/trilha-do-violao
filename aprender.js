@@ -204,10 +204,25 @@ const MODULOS = [
       legenda: 'Sol com sétima (G7), o V7 do tom de Dó.',
       pratica: { quiz: ['campoGrau', 'campoV7', 'campoGrau', 'campoGrau', 'campoV7', 'campoGrau', 'campoGrau', 'campoV7'] } },
   ] },
+  { nome: 'Mão direita: o ritmo', licoes: [
+    { id: 'ritmo1', titulo: 'Batida para baixo e para cima',
+      texto: `<p>Conte em voz alta <strong>1, 2, 3, 4</strong>: são os tempos do compasso. Entre um e outro cabe um "e": <strong>1 e 2 e 3 e 4 e</strong>.</p>
+        <p>A mão direita sobe e desce sem parar, como um pêndulo. <strong>Nos números ela desce</strong>, passando por todas as cordas do acorde. <strong>No "e" ela sobe</strong>, tocando só as mais finas. Quando a seta não aparece, a mão se mexe do mesmo jeito, mas sem encostar nas cordas.</p>
+        <p>Aqui são quatro para baixo e uma para cima, no "e" do 4. Mantenha o pulso solto.</p>`,
+      pratica: { ritmo: { pad: 'D.D.D.DU', ts: [4, 4], bpm: 66, acorde: 'Em' } } },
+    { id: 'ritmo2', titulo: 'O ritmo popular',
+      texto: `<p>Esta é uma das batidas mais usadas no violão: <strong>1, 2 e, e 4 e</strong>. O segredo está no tempo 3: a mão desce <strong>sem tocar</strong> e só toca na volta.</p>
+        <p>Diga em voz alta: "baixo, baixo cima, cima baixo cima". Comece devagar; se travar, volte para a batida anterior.</p>`,
+      pratica: { ritmo: { pad: 'D.DU.UDU', ts: [4, 4], bpm: 66, acorde: 'G' } } },
+    { id: 'ritmo3', titulo: 'Compasso de três tempos',
+      texto: `<p>Muitos hinos são em <strong>3/4</strong>: conte 1, 2, 3, 1, 2, 3. O tempo 1 é o mais forte.</p>
+        <p>A batida é uma para baixo no 1 e depois baixo e cima no 2 e no 3. Na lista de hinos, o compasso aparece ao lado do título, e o jogo ajusta a batida a ele.</p>`,
+      pratica: { ritmo: { pad: 'D.DUDU', ts: [3, 4], bpm: 72, acorde: 'D' } } },
+  ] },
   { nome: 'Hora de tocar', licoes: [
     { id: 'hino', titulo: 'Tocando um hino',
       texto: `<p>Você já sabe o suficiente para tocar. Na aba <strong>Hinos</strong>:</p>
-        <p>1. Escolha <strong>Só ouvir</strong> para conhecer o hino com as notas descendo.<br>2. Depois toque a <strong>melodia</strong> com a velocidade em 50% e só a 1ª estrofe.<br>3. Quando ficar fácil, aumente a velocidade, ou tente os <strong>acordes</strong> e o <strong>dedilhado</strong>.</p>
+        <p>1. Escolha <strong>Só ouvir</strong> para conhecer o hino com as notas descendo.<br>2. Depois toque a <strong>melodia</strong> com a velocidade em 50% e só a 1ª estrofe.<br>3. Quando ficar fácil, aumente a velocidade, ou tente os <strong>acordes</strong> e o <strong>dedilhado</strong>.<br>4. Nos acordes, comece com uma batida por acorde e depois mude o campo <strong>Batida</strong> para o ritmo fácil ou o popular.</p>
         <p>Use o <strong>metrônomo</strong> (na aba do afinador) para estudar as trocas devagar. Volte ao <strong>Treino do braço</strong> sempre que quiser: lá há escalas, arpejos, pestanas e trocas em outros tons.</p>`,
       pratica: { ir: '#hinos', rotulo: 'Ir para os hinos' } },
   ] },
@@ -245,7 +260,7 @@ function renderLicao() {
     <section class="a-pratica" id="aPratica">
       <h3>Prática</h3>
       ${p.quiz ? `<p>Responda ${p.quiz.length} perguntas. Para concluir a lição, acerte pelo menos ${Math.ceil(p.quiz.length * 0.75)}.</p><button class="principal" id="aQuiz">Começar as perguntas</button>`
-        : p.ex ? `<p><strong>${ex.nome}</strong>: ${ex.desc}</p><p class="nota">No Treino do braço. Dá para responder tocando no braço desenhado, sem violão, ou com o violão e o microfone. A lição fica concluída com 2 estrelas ou mais.</p><button class="principal" id="aPraticar">Praticar no Treino do braço</button>`
+        : p.ritmo ? '' : p.ex ? `<p><strong>${ex.nome}</strong>: ${ex.desc}</p><p class="nota">No Treino do braço. Dá para responder tocando no braço desenhado, sem violão, ou com o violão e o microfone. A lição fica concluída com 2 estrelas ou mais.</p><button class="principal" id="aPraticar">Praticar no Treino do braço</button>`
         : `<button class="principal" id="aIr">${p.rotulo}</button>`}
     </section>
     <nav class="a-nav">
@@ -253,6 +268,11 @@ function renderLicao() {
       ${i < LICOES.length - 1 ? `<button class="link" data-licao="${LICOES[i + 1].id}">${LICOES[i + 1].titulo} →</button>` : ''}
     </nav>`;
   if (l.figura) desenharFigura($('aFigura'), l.figura());
+  if (p.ritmo) montarTreinoRitmo($('aPratica'), p.ritmo, () => {
+    trilha.feitas[l.id] = true; salvarTrilha(); renderListaLicoes();
+    const prox = LICOES[i + 1];
+    if (prox && !$('rtProx')) { $('rtOuvir').insertAdjacentHTML('afterend', '<button class="link" id="rtProx"></button>'); $('rtProx').textContent = `Próxima lição: ${prox.titulo}`; $('rtProx').addEventListener('click', () => escolherLicao(prox.id, true)); }
+  });
   $('aQuiz')?.addEventListener('click', () => comecarQuiz(l));
   $('aPraticar')?.addEventListener('click', () => { obterAudio(); tOp.ex = p.ex; salvarTreino(); voltaTrilha = l.id; location.hash = '#braco'; });
   $('aIr')?.addEventListener('click', () => { trilha.feitas[l.id] = true; salvarTrilha(); location.hash = p.ir; });

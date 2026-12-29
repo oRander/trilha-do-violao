@@ -426,3 +426,11 @@ select { text-overflow: ellipsis; }
 .setas svg { width: 20px; height: 26px; fill: var(--tinta); }
 .setas .cima svg { fill: #3f6a9c; }
 .setas small { font: 600 .72rem var(--sans); color: var(--tinta-2); }
+.setas .agora { background: #d9a44155; }
+#pvSoBatida { margin-top: 12px; }
+#rtTxt { min-height: 1.5em; margin: 14px 0; }
+.bater { display: block; width: 100%; padding: 34px 12px; border: 2px solid var(--tinta); font: 600 1.2rem var(--serif); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.bater.certo { animation: bate-certo .25s; }
+.bater.errado { animation: bate-errado .25s; }
+@keyframes bate-certo { from { background: #7fae86; } }
+@keyframes bate-errado { from { background: #d99a8b; } }

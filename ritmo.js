@@ -6,12 +6,12 @@ const RITMOS = {
   cheia: { nome: 'Cheia', simples: { 2: 'DUDU', 3: 'DUDUDU', 4: 'DUDUDUDU' }, composto: 'DUD' },
   minha: { nome: 'Minha batida' },
 };
-const temRitmo = () => op.estilo !== 'dedilhado' && op.batida in RITMOS;
+const temRitmo = qual => qual in RITMOS;
 const compostoEm = ts => pulsoDe(ts) === 720;
 const meiaBatida = ts => pulsoDe(ts) / (compostoEm(ts) ? 3 : 2);
 
 // o desenho da batida para um compasso inteiro
-function desenhoDoRitmo(ts, qual = op.batida) {
+function desenhoDoRitmo(ts, qual) {
   const tempos = Math.max(1, Math.round(nominal(ts) / pulsoDe(ts))), casas = tempos * (compostoEm(ts) ? 3 : 2);
   if (qual === 'minha') {
     const m = op.minhas?.[ts.join('/')];
@@ -26,8 +26,8 @@ function desenhoDoRitmo(ts, qual = op.batida) {
 }
 
 // as batidas de um acorde dentro de um compasso M, de ini até ate: [{ t, sentido, forte }]
-function batidasDoRitmo(M, ini, ate, tpm100, novo) {
-  const passo = meiaBatida(M.ts), pad = desenhoDoRitmo(M.ts), pulso = pulsoDe(M.ts);
+function batidasDoRitmo(M, ini, ate, tpm100, novo, qual) {
+  const passo = meiaBatida(M.ts), pad = desenhoDoRitmo(M.ts, qual), pulso = pulsoDe(M.ts);
   const corrido = passo * 60 / tpm100 < 0.19;        // andamento rápido demais para as meias batidas: ficam só os tempos
   const out = [];
   for (let i = 0; i < pad.length; i++) {
@@ -64,8 +64,8 @@ function desenharRitmo(ctx, n, y, geo, errada) {
 }
 
 // o desenho da batida na tela: uma seta por posição, com a contagem embaixo
-function pintarRitmo(el, ts, editavel) {
-  const pad = desenhoDoRitmo(ts), comp = compostoEm(ts), por = comp ? 3 : 2;
+function pintarRitmo(el, pad, ts, editavel) {
+  const comp = compostoEm(ts), por = comp ? 3 : 2;
   el.innerHTML = [...pad].map((c, i) => {
     const conta = i % por === 0 ? String(i / por + 1) : comp ? '·' : 'e', diz = { D: 'para baixo', U: 'para cima', '.': 'não toca' }[c];
     const d = c === '.' ? '' : `<svg viewBox="0 0 20 26" aria-hidden="true"><path ${c === 'U' ? 'transform="rotate(180 10 13)"' : ''} d="M7.5 1h5v13H19l-9 11L1 14h6.5z"/></svg>`;
@@ -104,3 +104,74 @@ function desenharQuadroBatida(ctx, g, x, y, w, h) {
   ctx.globalAlpha = 1;
   if (g >= ini && g < fim) { ctx.fillStyle = '#f1a13b'; ctx.fillRect(X(g) - 1, y + 6, 2, h - 12); }
 }
+
+// ---------- Ouvir e treinar uma batida ----------
+// toca o desenho em volta, com um clique por tempo, e acende cada posição na hora em que soa.
+// tpm: ticks por minuto. contagem: um compasso só de cliques antes. violao: false deixa o som por conta de quem treina.
+function tocarDesenho(el, pad, ts, tpm, midis, { voltas = 4, contagem = false, violao = true, aoFim, aoQuadro } = {}) {
+  obterAudio(); silenciar();
+  const vez = vezDoSom, passo = meiaBatida(ts) * 60 / tpm, por = compostoEm(ts) ? 3 : 2, n = pad.length;
+  const t0 = audio.currentTime + 0.2 + (contagem ? n * passo : 0), fim = t0 + voltas * n * passo, toques = [];
+  for (let k = contagem ? -n : 0; k < voltas * n; k++) {
+    const i = (k + n) % n, t = t0 + k * passo;
+    if (i % por === 0) somClique(i === 0, t);
+    if (k < 0 || pad[i] === '.') continue;
+    let livre = 1, desce = 0;
+    while (livre < n && pad[(i + livre) % n] === '.') livre++;
+    do desce++; while (desce < n && pad[(i + desce) % n] !== 'D');
+    toques.push({ t, i, sentido: pad[i], dur: livre * passo, durBaixo: desce * passo });
+    if (violao) tocarRitmo(midis, t, pad[i] === 'D', i === 0, livre * passo, desce * passo);
+  }
+  const quadro = () => {
+    const parou = vez !== vezDoSom, t = audio.currentTime - latenciaSaida(), k = Math.floor((t - t0) / passo);
+    const acaba = parou || t >= fim + 0.15;
+    [...el.children].forEach((c, i) => c.classList.toggle('agora', !acaba && k >= 0 && k < voltas * n && i === k % n));
+    if (acaba) { aoFim?.(parou); return; }
+    aoQuadro?.(t, t0);
+    requestAnimationFrame(quadro);
+  };
+  requestAnimationFrame(quadro);
+  return { toques, t0, passo };
+}
+
+// treino das lições: um compasso de contagem e quatro para a pessoa bater junto
+const JANELA_TREINO = 0.14;
+let treinoRitmo = null;
+function montarTreinoRitmo(caixa, { pad, ts, bpm, acorde }, aoConcluir) {
+  const { raiz, tipo } = lerAcorde(acorde), midis = notasDaForma(formaDe(raiz, tipo, true)), tpm = bpm * pulsoDe(ts);
+  caixa.innerHTML = `<h3>Prática</h3><p>Ouça a batida e depois faça junto: toque no botão (ou aperte <kbd>espaço</kbd>) a cada seta. Para concluir, acerte 75%.</p>
+    <div class="setas" id="rtSetas"></div><p class="a-pergunta" id="rtTxt" aria-live="polite"></p>
+    <div class="linha-botoes"><button class="principal" id="rtComecar">Começar</button><button class="link" id="rtOuvir">Ouvir a batida</button></div>
+    <button class="bater" id="rtBater" hidden>Bata aqui</button>`;
+  pintarRitmo($('rtSetas'), pad, ts, false);
+  const livre = () => { treinoRitmo = null; if ($('rtBater')) { $('rtBater').hidden = true; $('rtComecar').hidden = $('rtOuvir').hidden = false; } };
+  $('rtOuvir').addEventListener('click', () => { $('rtTxt').textContent = ''; tocarDesenho($('rtSetas'), pad, ts, tpm, midis, { voltas: 2 }); });
+  $('rtComecar').addEventListener('click', () => {
+    $('rtComecar').hidden = $('rtOuvir').hidden = true; $('rtBater').hidden = false;
+    const T = { certas: 0, sobras: 0, midis };
+    const tempos = Math.round(nominal(ts) / pulsoDe(ts));
+    Object.assign(T, tocarDesenho($('rtSetas'), pad, ts, tpm, midis, { contagem: true, violao: false,
+      aoQuadro: (t, t0) => { if (t < t0) { const s = pad.length / tempos * T.passo; $('rtTxt').textContent = `Prepare-se: ${Math.min(tempos, Math.max(1, tempos - Math.ceil((t0 - t) / s) + 1))}`; } else if (/^Prep/.test($('rtTxt').textContent)) $('rtTxt').textContent = 'Agora!'; },
+      aoFim: parou => {
+        livre(); if (parou || !$('rtTxt')) return;
+        const nota = T.certas / (T.toques.length + T.sobras), ok = nota >= 0.75;
+        const media = T.desvios.length ? T.desvios.reduce((a, b) => a + b, 0) / T.desvios.length : 0;
+        $('rtTxt').textContent = `${T.certas} de ${T.toques.length} no tempo${T.sobras ? `, ${T.sobras} a mais` : ''}. ` + (ok ? 'Muito bem!' : 'Ouça de novo e tente outra vez.') +
+          (Math.abs(media) > 0.05 ? ` Você está um pouco ${media > 0 ? 'atrasado' : 'adiantado'}.` : '');
+        $('rtComecar').textContent = 'Fazer de novo';
+        if (ok) aoConcluir();
+      } }), { desvios: [] });
+    treinoRitmo = T;
+  });
+  $('rtBater').addEventListener('pointerdown', e => { e.preventDefault(); baterRitmo(); });
+}
+function baterRitmo() {
+  const T = treinoRitmo; if (!T) return;
+  const t = audio.currentTime - latenciaSaida();
+  if (t < T.t0 - JANELA_TREINO) return;               // durante a contagem não vale nem atrapalha
+  const alvo = T.toques.filter(x => !x.feito).sort((a, b) => Math.abs(a.t - t) - Math.abs(b.t - t))[0];
+  const bt = $('rtBater'), certo = alvo && Math.abs(alvo.t - t) <= Math.min(JANELA_TREINO, T.passo * 0.6);
+  if (certo) { alvo.feito = true; T.certas++; T.desvios.push(t - alvo.t); tocarRitmo(T.midis, null, alvo.sentido === 'D', alvo.i === 0, alvo.dur, alvo.durBaixo); } else T.sobras++;
+  bt.classList.remove('certo', 'errado'); void bt.offsetWidth; bt.classList.add(certo ? 'certo' : 'errado');
+}
+addEventListener('keydown', e => { if (e.key === ' ' && treinoRitmo) { e.preventDefault(); if (!e.repeat) baterRitmo(); } });
