@@ -311,7 +311,7 @@ function desenharAcorde(ctx, forma, x, y, w, h, tema, nome) {
     }
     const yy = y0 + (c - base + 0.5) * dy;
     if (!(forma.pestana === c && forma.dedos[i] === 1)) { ctx.fillStyle = tema.ponto; ctx.beginPath(); ctx.arc(cx, yy, r, 0, Math.PI * 2); ctx.fill(); }
-    if (forma.dedos[i] && r > 6 && !(forma.pestana === c && forma.dedos[i] === 1 && i !== forma.baixo)) {
+    if (forma.dedos[i] && r > 5 && !(forma.pestana === c && forma.dedos[i] === 1 && i !== forma.baixo)) {
       ctx.fillStyle = tema.noPonto; ctx.font = `700 ${Math.round(r * 1.35)}px "Public Sans", sans-serif`; ctx.fillText(String(forma.dedos[i]), cx, yy + r * 0.08);
     }
   });

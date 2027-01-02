@@ -16,7 +16,8 @@ function silabasDaPartitura(part) {
   }
   // a palavra acaba quando a próxima sílaba começa outra: vale mais que a marca desta, que às vezes vem errada
   const letra = out.filter(x => x.txt);
-  letra.forEach((x, i) => { const p = letra[i + 1]; x.fim = !p || p.estrofe !== x.estrofe || p.silaba === 'begin' || p.silaba === 'single' || /[,;:.!?]$/.test(x.txt); });
+  letra.forEach((x, i) => { const p = letra[i + 1]; x.fim = !p || p.estrofe !== x.estrofe || p.silaba === 'begin' || (p.silaba === 'single' && x.silaba !== 'begin' && x.silaba !== 'middle') || /[,;:.!?]$/.test(x.txt); });
+  for (const x of letra) if (/^Cris$/i.test(x.txt)) x.fim = false;      // "Cris-to": há partitura que marca como palavra inteira
   return letra;
 }
 

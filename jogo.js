@@ -1008,11 +1008,13 @@ function geometria(W, H) {
   const comAcordes = J && J.est !== 'melodia', dosLados = comAcordes && W >= 760;
   let larg = Math.min(W - 16, Math.max(520, W * 0.64), 1100);
   if (dosLados) larg = Math.min(larg, W - 320);
-  const x0 = (W - larg) / 2, topo = comAcordes && !dosLados ? (J.menorVao ? 246 : 190) : 0;
+  // no celular os desenhos têm de ser grandes o bastante para ler o número do dedo
+  const hDes = Math.round(Math.max(112, Math.min(134, H * 0.18))), wDes = Math.min(144, (W - 44) / 2);
+  const x0 = (W - larg) / 2, topo = comAcordes && !dosLados ? 84 + hDes + (J.menorVao ? 62 : 8) : 0;
   const yToque = H - Math.max(78, Math.min(124, H * 0.14)) - (comLetra() ? ALTURA_LETRA - 6 : 0);
   let pxSeg = Math.max(130, (yToque - topo - 20) / 1.8);
   if (J?.menorVao) pxSeg = Math.max(pxSeg, Math.min((yToque - topo) / 0.9, 56 / J.menorVao));     // setas próximas: a pista anda mais rápido, para não encavalar
-  return { larg, x0, faixa: larg / 6, yToque, topo, dosLados, comAcordes, pxSeg };
+  return { larg, x0, faixa: larg / 6, yToque, topo, dosLados, comAcordes, pxSeg, hDes, wDes };
 }
 
 const comLetra = () => op.letra && J?.letra?.length > 0;
@@ -1050,6 +1052,7 @@ function desenhar(g) {
   if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const geo = geometria(W, H), { larg, x0, faixa, yToque, pxSeg, topo } = geo;
+  $('aviso').style.top = topo ? `${Math.round(topo + (yToque - topo) * 0.42)}px` : '';      // a contagem não cobre os desenhos
   const pxTick = pxSeg * 60 / J.tpm;
   const Y = t => yToque - (t - g) * pxTick;
   const agora = performance.now(), cx = i => x0 + faixa * (i + 0.5);
@@ -1180,7 +1183,7 @@ function desenhar(g) {
   const tr = g >= 0 && [...J.trechos].reverse().find(p => g >= p.t);
   if (tr) {
     ctx.textAlign = 'left'; ctx.fillStyle = '#c9b69a'; ctx.font = `600 11px ${SANS}`;
-    if (topo) ctx.fillText(tr.txt.toUpperCase(), 12, 182, 84);                    // celular: ao lado dos desenhos
+    if (topo) ctx.fillText(tr.txt.toUpperCase(), 12, 60, 130);                    // celular: ao lado dos desenhos
     else if (x0 > 110) ctx.fillText(tr.txt.toUpperCase(), 18, 72, x0 - 30);             // computador: fora das pistas
     else { ctx.shadowColor = '#160b07'; ctx.shadowBlur = 6; ctx.fillText(tr.txt.toUpperCase(), 12, 64); ctx.shadowBlur = 0; }
   }
@@ -1226,10 +1229,10 @@ function desenharPainel(ctx, g, geo, W, H) {
     quadro(prox, W - lado + (lado - w) / 2, y, w, h, 'PRÓXIMO', true);
     if (J.menorVao && y + h + 90 < H) desenharQuadroBatida(ctx, g, (lado - Math.min(lado - 14, 230)) / 2, y + h + 26, Math.min(lado - 14, 230), 50);
   } else {
-    const h = 102, w = 86, y = 76, meio = W / 2;
-    quadro(agora, meio - w - 26, y, w, h, 'AGORA');
-    quadro(prox, meio + 26, y, w, h, 'PRÓXIMO', true);
-    if (J.menorVao) desenharQuadroBatida(ctx, g, W / 2 - Math.min(W - 24, 420) / 2, 190, Math.min(W - 24, 420), 48);
+    const h = geo.hDes, w = geo.wDes, y = 74, meio = W / 2;
+    quadro(agora, meio - w - 8, y, w, h, 'AGORA');
+    quadro(prox, meio + 8, y, w, h, 'PRÓXIMO', true);
+    if (J.menorVao) desenharQuadroBatida(ctx, g, W / 2 - Math.min(W - 24, 420) / 2, y + h + 16, Math.min(W - 24, 420), 48);
   }
 }
 
